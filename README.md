@@ -69,4 +69,8 @@ Until then, **[take the tour](docs/TOUR.md)**.
 
 ---
 
+### About this project
+
+I made Cadence together with [Claude](https://claude.com/claude-code), for my own use. It's here in case anyone else is interested. It's built around how I work, so I can't promise support or new features, but you're welcome to use it, change it, or [report a problem](https://github.com/RegulaSmegula/Cadence/issues).
+
 <sub>Built with C#, WinUI 3 and Native AOT. Want to build it yourself? See [Building Cadence](docs/BUILDING.md). Cadence is free and open source under the [MIT License](LICENSE).</sub>
