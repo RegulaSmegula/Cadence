@@ -84,15 +84,17 @@ public static class Search
     private static int IndexOf(string text, string word) =>
         CultureInfo.CurrentCulture.CompareInfo.IndexOf(text, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace);
 
-    /// <summary>The line of the description with the first word that's in it, cut to around that word.</summary>
+    /// <summary>The line of the description with the first word that's in it, without formatting, cut to around that word.</summary>
     private static string Snippet(string description, string[] words)
     {
-        var at = words.Select(w => IndexOf(description, w)).First(i => i >= 0); // there is one: the title alone didn't match
-        var start = description.LastIndexOf('\n', at) + 1;
+        var word = Array.Find(words, w => IndexOf(description, w) >= 0)!; // there is one: the title alone didn't match
+        var at = IndexOf(description, word);
         var end = description.IndexOf('\n', at);
-        if (end < 0) end = description.Length;
-        var cut = start < at - 30;
-        if (cut) start = at - 30;
-        return (cut ? "…" : "") + description[start..Math.Min(end, start + 200)].Trim();
+        var line = description[(description.LastIndexOf('\n', at) + 1)..(end < 0 ? description.Length : end)];
+        // A word that's only in the formatting (the address of a link) shows the line as it was typed.
+        var plain = Markdown.Preview(line);
+        if (IndexOf(plain, word) >= 0) line = plain;
+        var start = Math.Max(0, IndexOf(line, word) - 30);
+        return (start > 0 ? "…" : "") + line[start..Math.Min(line.Length, start + 200)].Trim();
     }
 }

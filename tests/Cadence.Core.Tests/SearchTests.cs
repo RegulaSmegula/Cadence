@@ -51,7 +51,17 @@ public class SearchTests
         var hits = Search.Find(_data, "budget");
         Assert.Equal(["budget 2", "budget 1", "the budget", "a"], hits.Select(h => h.Title));
         Assert.Equal([false, false, false, true], hits.Select(h => h.HasDescription));
-        Assert.Equal("Ask about the **budget** of the whole thing", hits[3].Detail);
+        Assert.Equal("Ask about the budget of the whole thing", hits[3].Detail);
+    }
+
+    [Theory]
+    [InlineData("- **Keep the light on.** A [calm](https://example.com) game", "keep", "Keep the light on. A calm game")]
+    [InlineData("See [the plan](https://example.com/budget)", "budget", "…the plan](https://example.com/budget)")]
+    [InlineData("0123456789 0123456789 0123456789 0123456789 word after", "word", "…3456789 0123456789 0123456789 word after")]
+    public void A_piece_of_text_shows_without_formatting(string text, string find, string detail)
+    {
+        ProjectList.AddTask(_data, _project, null, "a", Now)!.DescriptionMd = $"First\n{text}\nLast";
+        Assert.Equal(detail, Assert.Single(Search.Find(_data, find)).Detail);
     }
 
     [Fact]

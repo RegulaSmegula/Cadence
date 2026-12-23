@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Cadence.Core;
 using Cadence.Core.Ipc;
@@ -44,6 +45,15 @@ public partial class App : Application
         // Dev/screenshot switch (like --theme): --today yyyy-MM-dd.
         if (Option(commandLine, "--today") is { } day && DateOnly.TryParseExact(day, "yyyy-MM-dd", out var today))
             DashboardViewModel.TodayOverride = today;
+        // Dev/screenshot switch: the blue Windows comes with, so all pictures have the same accent colour.
+        if (commandLine.Contains("--default-accent"))
+        {
+            Resources["SystemAccentColor"] = ColorHelper.FromArgb(255, 0x00, 0x78, 0xD4);
+            Resources["SystemAccentColorLight2"] = ColorHelper.FromArgb(255, 0x4C, 0xC2, 0xFF);
+            Resources["SystemAccentColorLight3"] = ColorHelper.FromArgb(255, 0x99, 0xEB, 0xFF);
+            Resources["SystemAccentColorDark1"] = ColorHelper.FromArgb(255, 0x00, 0x67, 0xC0);
+            Resources["SystemAccentColorDark2"] = ColorHelper.FromArgb(255, 0x00, 0x3E, 0x92);
+        }
         // Normally the Tray did this before it started us.
         while (OldData.TakeOver() is { } problem)
             if (PInvoke.MessageBox(default, problem, AppPaths.DisplayName,

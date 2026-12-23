@@ -100,7 +100,7 @@ public class DocumentTests : IDisposable
         _epic.DescriptionMd = "The budget is tight";
         var hits = Search.Find(_data, "budget");
         Assert.Equal([SearchKind.Epic, SearchKind.Document], hits.Select(h => h.Kind));
-        Assert.Equal(("Meeting notes", "Agreed on the **budget**"), (hits[1].Title, hits[1].Detail));
+        Assert.Equal(("Meeting notes", "Agreed on the budget"), (hits[1].Title, hits[1].Detail));
         Assert.Equal("Lighthouse", Search.Find(_data, "meeting").Single().Detail);
         Assert.Contains(Search.Find(_data, "sketch"), h => h.Kind == SearchKind.Document);
         Assert.Empty(Search.Find(_data, "ab12"));
