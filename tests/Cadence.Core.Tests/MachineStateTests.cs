@@ -18,13 +18,19 @@ public class MachineStateTests
 
             first.DataFolder = @"G:\My Drive\Dashboard";
             first.OpenAtStartup = false;
+            var epic = Guid.NewGuid();
+            first.CollapsedSections.Add("Time");
+            first.OpenEpics.Add(epic);
             first.Save(path);
             var again = MachineState.Load(path);
             Assert.False(again.OpenAtStartup);
+            Assert.Equal(["Time"], again.CollapsedSections);
+            Assert.Equal([epic], again.OpenEpics);
             Assert.Equal((first.MachineId, first.DataFolder), (again.MachineId, again.DataFolder));
 
             File.WriteAllText(path, $$"""{"machineId":"{{first.MachineId}}"}"""); // of a version without the setting
             Assert.True(MachineState.Load(path).OpenAtStartup);
+            Assert.Empty(MachineState.Load(path).CollapsedSections);
 
             File.WriteAllText(path, "{garbage");
             var fresh = MachineState.Load(path);

@@ -57,6 +57,17 @@ public static class ProjectList
         data.Epics.Add(epic);
     }
 
+    /// <summary>Moves an epic to just above <paramref name="before"/>, or to the end.</summary>
+    public static void Move(DataPayload data, Epic epic, Guid? before)
+    {
+        if (epic.Id == before) return;
+        var epics = Epics(data, epic.ProjectId);
+        epics.Remove(epic);
+        var at = epics.FindIndex(e => e.Id == before);
+        epics.Insert(at < 0 ? epics.Count : at, epic);
+        for (var i = 0; i < epics.Count; i++) epics[i].SortOrder = i;
+    }
+
     /// <summary>Removes an epic; its tasks and linked documents stay in the project without an epic.</summary>
     public static void Delete(DataPayload data, Epic epic, DateTimeOffset now)
     {
@@ -69,6 +80,10 @@ public static class ProjectList
 
     public static List<TaskItem> Tasks(DataPayload data, Guid projectId) =>
         [.. data.Tasks.Where(t => t.ProjectId == projectId)];
+
+    /// <summary>All tasks of an epic, in any sprint or none: open ones first, each in manual order.</summary>
+    public static List<TaskItem> InEpic(DataPayload data, Guid epicId) =>
+        [.. data.Tasks.Where(t => t.EpicId == epicId).OrderBy(t => t.Status == TaskItemStatus.Done).ThenBy(t => t.SortOrder)];
 
     /// <summary>
     /// Tasks that are in no sprint: open ones first, each in manual order. An open task in a completed sprint (it was

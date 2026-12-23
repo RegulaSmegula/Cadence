@@ -31,6 +31,38 @@ public class ProjectListTests
     }
 
     [Fact]
+    public void An_epic_has_all_its_tasks_done_ones_last()
+    {
+        var (data, project, epic) = Sample();
+        var a = ProjectList.AddTask(data, project, epic, "a", Now)!;
+        var b = ProjectList.AddTask(data, project, epic, "b", Now)!;
+        ProjectList.AddTask(data, project, null, "no epic", Now);
+        var c = ProjectList.AddTask(data, project, epic, "c", Now)!;
+        ProjectList.SetStatus(data, a, TaskItemStatus.Done, Now);
+        var sprint = new Sprint { ProjectId = project.Id };
+        data.Sprints.Add(sprint);
+        DataRules.SetSprint(c, sprint, Now);
+        Assert.Equal([b, c, a], ProjectList.InEpic(data, epic.Id));
+    }
+
+    [Fact]
+    public void Epics_move_up_down_and_to_the_end()
+    {
+        var (data, project, a) = Sample();
+        var (b, c) = (new Epic { ProjectId = project.Id }, new Epic { ProjectId = project.Id });
+        ProjectList.Add(data, b);
+        ProjectList.Add(data, c);
+        ProjectList.Move(data, c, a.Id);
+        Assert.Equal([c, a, b], ProjectList.Epics(data, project.Id));
+        ProjectList.Move(data, c, null);
+        Assert.Equal([a, b, c], ProjectList.Epics(data, project.Id));
+        ProjectList.Move(data, a, c.Id);
+        Assert.Equal([b, a, c], ProjectList.Epics(data, project.Id));
+        ProjectList.Move(data, a, a.Id); // onto itself
+        Assert.Equal([b, a, c], ProjectList.Epics(data, project.Id));
+    }
+
+    [Fact]
     public void Totals_add_up_sessions_adjustments_and_estimates()
     {
         var (data, project, epic) = Sample();

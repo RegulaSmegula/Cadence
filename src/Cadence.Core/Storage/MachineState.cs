@@ -10,6 +10,10 @@ public sealed class MachineState
     public string? DataFolder { get; set; }
     /// <summary>Open the dashboard too when Windows starts Cadence.</summary>
     public bool OpenAtStartup { get; set; } = true;
+    /// <summary>Sections of the project page that are collapsed, for all projects.</summary>
+    public HashSet<string> CollapsedSections { get; set; } = [];
+    /// <summary>Epics whose tasks are shown on the project page.</summary>
+    public HashSet<Guid> OpenEpics { get; set; } = [];
 
     public static string MachineName => Environment.MachineName;
 
