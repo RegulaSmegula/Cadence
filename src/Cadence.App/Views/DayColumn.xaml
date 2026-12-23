@@ -7,7 +7,8 @@
     xmlns:vm="using:Cadence.ViewModels">
 
     <UserControl.Resources>
-        <!-- Compact 32 px rows; the ListView's hover fill is the row hover. -->
+        <!-- Compact rows of 32 px, taller when the title wraps: time, checkbox and count stay on its first line.
+             The ListView's hover fill is the row hover. -->
         <Style x:Key="RowContainerStyle" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="MinWidth" Value="0" />
@@ -19,22 +20,21 @@
         <Style x:Key="TimeTextStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,8,8,0" />
             <Setter Property="TextTrimming" Value="None" />
         </Style>
 
         <Style x:Key="GutterDividerStyle" TargetType="Rectangle">
             <Setter Property="Width" Value="1" />
-            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="0,8" />
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
         </Style>
 
         <Style x:Key="OverdueBarStyle" TargetType="Rectangle">
             <Setter Property="Width" Value="3" />
-            <Setter Property="Height" Value="16" />
-            <Setter Property="Margin" Value="-7,0,0,0" />
+            <Setter Property="Margin" Value="-7,8,0,8" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="RadiusX" Value="1.5" />
             <Setter Property="RadiusY" Value="1.5" />
@@ -52,12 +52,13 @@
         <Style x:Key="InlineTextBoxStyle" BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="6,4,6,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
         <!-- Quick item (also a group's child). -->
         <DataTemplate x:Key="ItemRowTemplate" x:DataType="vm:QuickRowViewModel">
-            <Grid Height="32" Background="Transparent">
+            <Grid MinHeight="32" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -75,28 +76,28 @@
                     Grid.Column="1"
                     Width="20"
                     MinWidth="0"
-                    Margin="{x:Bind views:DayColumn.LeadMargin(ShowGutter, IsChild), Mode=OneWay}"
+                    Margin="{x:Bind views:DayColumn.LeadMargin(ShowGutter, IsChild, 0), Mode=OneWay}"
                     Padding="0"
+                    VerticalAlignment="Top"
                     AutomationProperties.Name="{x:Bind CheckName, Mode=OneWay}"
                     Style="{StaticResource LeanCheckBoxStyle}"
                     Command="{x:Bind ToggleCheckedCommand}"
                     IsChecked="{x:Bind IsChecked, Mode=OneWay}" />
                 <TextBlock
                     Grid.Column="2"
-                    Margin="8,0,0,0"
+                    Margin="8,6,0,6"
                     VerticalAlignment="Center"
                     Opacity="{x:Bind views:DayColumn.DoneOpacity(IsDone), Mode=OneWay}"
                     Tapped="OnTitleTapped"
                     Text="{x:Bind Title, Mode=OneWay}"
                     TextDecorations="{x:Bind views:DayColumn.Strike(IsDone), Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis"
-                    ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}"
+                    TextWrapping="Wrap"
                     Visibility="{x:Bind vm:Ui.HideIf(IsEditing), Mode=OneWay}" />
                 <TextBox
                     x:Name="EditBox"
                     x:Load="{x:Bind IsEditing, Mode=OneWay}"
                     Grid.Column="2"
-                    Margin="2,0,-6,0"
+                    Margin="2,2,-6,2"
                     AutomationProperties.Name="Edit item"
                     KeyDown="OnEditKeyDown"
                     Loaded="OnEditLoaded"
@@ -108,7 +109,7 @@
 
         <!-- Group (toggle list): chevron, title, count; no checkbox. -->
         <DataTemplate x:Key="GroupRowTemplate" x:DataType="vm:QuickRowViewModel">
-            <Grid Height="32" Background="Transparent">
+            <Grid MinHeight="32" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -127,8 +128,9 @@
                     Grid.Column="1"
                     Width="20"
                     Height="24"
-                    Margin="{x:Bind views:DayColumn.LeadMargin(ShowGutter, IsChild), Mode=OneWay}"
+                    Margin="{x:Bind views:DayColumn.LeadMargin(ShowGutter, IsChild, 4), Mode=OneWay}"
                     Padding="0"
+                    VerticalAlignment="Top"
                     AutomationProperties.Name="{x:Bind views:DayColumn.ExpandName(IsExpanded, Title), Mode=OneWay}"
                     Command="{x:Bind ToggleExpandedCommand}"
                     Style="{StaticResource SubtleButtonStyle}">
@@ -144,23 +146,22 @@
                 </Button>
                 <TextBlock
                     Grid.Column="2"
-                    Margin="8,0,0,0"
+                    Margin="8,6,0,6"
                     VerticalAlignment="Center"
                     Opacity="{x:Bind views:DayColumn.DoneOpacity(IsDone), Mode=OneWay}"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Tapped="OnTitleTapped"
                     Text="{x:Bind Title, Mode=OneWay}"
                     TextDecorations="{x:Bind views:DayColumn.Strike(IsDone), Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="NoWrap"
-                    ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}"
+                    TextTrimming="None"
+                    TextWrapping="Wrap"
                     Visibility="{x:Bind vm:Ui.HideIf(IsEditing), Mode=OneWay}" />
                 <TextBox
                     x:Name="EditBox"
                     x:Load="{x:Bind IsEditing, Mode=OneWay}"
                     Grid.Column="2"
                     Grid.ColumnSpan="2"
-                    Margin="2,0,-6,0"
+                    Margin="2,2,-6,2"
                     AutomationProperties.Name="Edit group"
                     KeyDown="OnEditKeyDown"
                     Loaded="OnEditLoaded"
@@ -169,13 +170,14 @@
                     Text="{x:Bind EditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock
                     Grid.Column="3"
-                    Margin="8,0,0,0"
+                    Margin="8,8,0,0"
                     Style="{StaticResource TimeTextStyle}"
                     Text="{x:Bind Progress, Mode=OneWay}"
                     Visibility="{x:Bind views:DayColumn.ShowProgress(IsComplete, IsEditing), Mode=OneWay}" />
                 <FontIcon
                     Grid.Column="3"
-                    Margin="8,0,0,0"
+                    Margin="8,9,0,0"
+                    VerticalAlignment="Top"
                     AutomationProperties.Name="Complete"
                     FontSize="14"
                     Foreground="{ThemeResource SystemFillColorSuccessBrush}"
@@ -186,7 +188,7 @@
 
         <!-- The add row at the end of an expanded group. -->
         <DataTemplate x:Key="GroupAddRowTemplate" x:DataType="vm:QuickRowViewModel">
-            <Grid Height="32">
+            <Grid MinHeight="32">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -406,7 +408,8 @@
                 Loaded="OnAddLoaded"
                 LostFocus="OnAddLostFocus"
                 PlaceholderText="e.g. 9:30 Gym"
-                Text="{x:Bind Day.AddText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                Text="{x:Bind Day.AddText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                TextWrapping="Wrap" />
         </StackPanel>
     </Border>
 </UserControl>

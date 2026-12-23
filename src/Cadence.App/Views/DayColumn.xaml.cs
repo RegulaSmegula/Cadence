@@ -31,7 +31,7 @@ public sealed partial class DayColumn : UserControl
     // ---------------------------------------------------------------- x:Bind helpers
 
     /// <summary>Space before the checkbox/chevron: after the time gutter, plus the child indent (24 px).</summary>
-    public static Thickness LeadMargin(bool gutter, bool child) => new((gutter ? 8 : 0) + (child ? 24 : 0), 0, 0, 0);
+    public static Thickness LeadMargin(bool gutter, bool child, double top) => new((gutter ? 8 : 0) + (child ? 24 : 0), top, 0, 0);
     public static Thickness AddMargin(bool gutter) => new((gutter ? 8 : 0) + 18, 0, 0, 0);
     public static TextDecorations Strike(bool done) => done ? TextDecorations.Strikethrough : TextDecorations.None;
     public static double DoneOpacity(bool done) => done ? 0.55 : 1;
