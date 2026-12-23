@@ -69,7 +69,7 @@
                 <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
             </Style>
 
-            <!-- One row (card) of a Settings page. -->
+            <!-- One row (card) of a Settings section. -->
             <Style x:Key="SettingsRowStyle" TargetType="Border">
                 <Setter Property="Padding" Value="16,12" />
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />

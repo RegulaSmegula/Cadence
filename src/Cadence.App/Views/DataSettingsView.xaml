@@ -39,7 +39,7 @@
 
     <StackPanel Spacing="4">
         <!-- Data folder -->
-        <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Data folder" />
+        <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Data folder" />
         <Border Style="{StaticResource SettingsRowStyle}">
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
@@ -78,7 +78,7 @@
 
         <!-- Conflict copies -->
         <StackPanel Margin="0,20,0,0" Spacing="4" Visibility="{x:Bind ViewModel.ConflictCopiesVisibility, Mode=OneWay}">
-            <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Conflict copies" />
+            <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Conflict copies" />
             <InfoBar
                 IsClosable="False"
                 IsOpen="True"
@@ -96,7 +96,7 @@
         <!-- Snapshots -->
         <Grid Margin="0,20,0,4">
             <StackPanel VerticalAlignment="Bottom">
-                <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Snapshots" />
+                <TextBlock AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Snapshots" />
                 <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="Kept on this PC only: the newest 48, plus one a day for 30 days." />
             </StackPanel>
             <Button
@@ -113,12 +113,19 @@
             Style="{StaticResource SecondaryCaptionTextBlockStyle}"
             Text="No snapshots yet. One is taken before the first save each time the dashboard opens, and every 30 minutes while you work."
             Visibility="{x:Bind ViewModel.NoSnapshotsVisibility, Mode=OneWay}" />
-        <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource DataFileTemplate}" ItemsSource="{x:Bind ViewModel.Snapshots, Mode=OneTime}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Spacing="4" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
+        <!-- Closed at first: up to 80 rows would push the next section far down. -->
+        <Expander
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch"
+            Header="{x:Bind ViewModel.SnapshotCount, Mode=OneWay}"
+            Visibility="{x:Bind vm:Ui.ShowIfText(ViewModel.SnapshotCount), Mode=OneWay}">
+            <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource DataFileTemplate}" ItemsSource="{x:Bind ViewModel.Snapshots, Mode=OneTime}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </Expander>
     </StackPanel>
 </UserControl>

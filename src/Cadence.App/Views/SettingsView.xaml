@@ -5,30 +5,53 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     AutomationProperties.Name="Settings">
 
+    <UserControl.Resources>
+        <Style x:Key="SettingsSectionStyle" TargetType="Expander">
+            <Setter Property="IsExpanded" Value="True" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <TextBlock
-            Margin="24,20,64,0"
+            Margin="24,20,64,12"
             AutomationProperties.HeadingLevel="Level1"
             Style="{StaticResource SubtitleTextBlockStyle}"
             Text="Settings" />
-        <SelectorBar
-            x:Name="Pages"
-            Grid.Row="1"
-            Margin="12,8,12,0"
-            SelectionChanged="OnPageChanged">
-            <SelectorBarItem x:Name="AppearanceItem" Text="Appearance" />
-            <SelectorBarItem x:Name="StartupItem" Text="Startup" />
-            <SelectorBarItem x:Name="TimerItem" Text="Timer" />
-            <SelectorBarItem x:Name="DataItem" Text="Data" />
-            <SelectorBarItem x:Name="AboutItem" Text="About" />
-        </SelectorBar>
-        <ScrollViewer Grid.Row="2" Padding="24,16,24,24">
-            <ContentControl x:Name="PageHost" HorizontalContentAlignment="Stretch" IsTabStop="False" />
+        <ScrollViewer x:Name="Scroller" Grid.Row="1">
+            <!-- In the order of SettingsView.Section; the code fills them. -->
+            <StackPanel x:Name="Sections" Margin="24,4,24,24" Spacing="8">
+                <Expander AutomationProperties.Name="Appearance" Style="{StaticResource SettingsSectionStyle}">
+                    <Expander.Header>
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Appearance" />
+                    </Expander.Header>
+                </Expander>
+                <Expander AutomationProperties.Name="Startup" Style="{StaticResource SettingsSectionStyle}">
+                    <Expander.Header>
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Startup" />
+                    </Expander.Header>
+                </Expander>
+                <Expander AutomationProperties.Name="Timer" Style="{StaticResource SettingsSectionStyle}">
+                    <Expander.Header>
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Timer" />
+                    </Expander.Header>
+                </Expander>
+                <Expander AutomationProperties.Name="Data" Style="{StaticResource SettingsSectionStyle}">
+                    <Expander.Header>
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Data" />
+                    </Expander.Header>
+                </Expander>
+                <Expander AutomationProperties.Name="About" Style="{StaticResource SettingsSectionStyle}">
+                    <Expander.Header>
+                        <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="About" />
+                    </Expander.Header>
+                </Expander>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

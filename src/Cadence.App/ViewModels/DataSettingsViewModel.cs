@@ -47,6 +47,10 @@ public sealed partial class DataSettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial Visibility NoSnapshotsVisibility { get; set; } = Visibility.Collapsed;
 
+    /// <summary><c>12 snapshots</c>; empty without any.</summary>
+    [ObservableProperty]
+    public partial string SnapshotCount { get; set; } = "";
+
     public ObservableCollection<DataFileItem> ConflictCopies { get; } = [];
     public ObservableCollection<DataFileItem> Snapshots { get; } = [];
 
@@ -77,6 +81,7 @@ public sealed partial class DataSettingsViewModel : ObservableObject
                 RestoreCommand = snapshot.Reason == "unreadable-before-recovery" ? null
                     : new AsyncRelayCommand(() => RestoreAsync(snapshot.Path, $"snapshot of {snapshot.TakenAt.ToLocalTime():g}", isConflictCopy: false)),
             });
+        SnapshotCount = Snapshots.Count switch { 0 => "", 1 => "1 snapshot", var n => $"{n} snapshots" };
         NoSnapshotsVisibility = Snapshots.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

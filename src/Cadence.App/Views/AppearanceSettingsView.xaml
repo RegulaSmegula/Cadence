@@ -17,7 +17,6 @@
     </UserControl.Resources>
 
     <StackPanel Spacing="4">
-        <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Background" />
         <Border Style="{StaticResource SettingsRowStyle}">
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>

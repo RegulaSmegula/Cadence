@@ -28,7 +28,7 @@ public sealed partial class MainWindow : Window
         DashboardHost.Content = new DashboardView(viewModel.Dashboard);
         Overlays.Blur = new ElementBlur(DashboardHost, BlurLayer, BlurSurface);
         Root.Loaded += (_, _) => _loaded.TrySetResult();
-        viewModel.DataSettingsRequested += () => ShowSettings(SettingsView.Page.Data);
+        viewModel.DataSettingsRequested += () => ShowSettings(SettingsView.Section.Data);
         viewModel.SessionRequested += (task, session) => OpenTask(task, session);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -97,12 +97,13 @@ public sealed partial class MainWindow : Window
 
     private SettingsView? _settings;
 
-    public void ShowSettings(SettingsView.Page page)
+    /// <summary>Opens Settings, at <paramref name="section"/> if there is one.</summary>
+    public void ShowSettings(SettingsView.Section? section = null)
     {
         if (App.Data.Store is null) return; // still loading
         _settings ??= new SettingsView(ViewModel.Appearance, new TimerSettingsViewModel(App.Data), new DataSettingsViewModel(App.Data, ViewModel));
-        _settings.Show(page);
-        if (page == SettingsView.Page.Data) ViewModel.Dismiss("conflict-copies"); // the page lists them
+        _settings.Show(section);
+        if (section == SettingsView.Section.Data) ViewModel.Dismiss("conflict-copies"); // the section lists them
         if (!Overlays.IsShowing(_settings)) Overlays.Show(_settings, new Windows.Foundation.Size(880, 760));
     }
 
@@ -315,6 +316,6 @@ public sealed partial class MainWindow : Window
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
-        if (_settings is null || !Overlays.IsShowing(_settings)) ShowSettings(SettingsView.Page.Appearance);
+        if (_settings is null || !Overlays.IsShowing(_settings)) ShowSettings();
     }
 }
