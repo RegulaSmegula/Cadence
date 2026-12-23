@@ -17,8 +17,9 @@
     <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
-  <!-- Dev identity and dev data paths: Debug, or a Release build with -p:DevIdentity=true (to test AOT Release and the installer without touching an installed Cadence). -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Debug' or '$(DevIdentity)' == 'true'">
+  <!-- Dev identity and dev data paths: Debug, or a Release build with -p:DevIdentity=true (to test AOT Release and the installer without touching an installed Cadence).
+       An empty Configuration is a Debug build too: of one project, without -c; the SDK fills in the default only after this file. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' or '$(Configuration)' == '' or '$(DevIdentity)' == 'true'">
     <DefineConstants>$(DefineConstants);DEV_IDENTITY</DefineConstants>
     <Product>Cadence (Dev)</Product>
     <AssemblyTitle>Cadence (Dev)</AssemblyTitle>
