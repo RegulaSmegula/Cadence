@@ -35,7 +35,7 @@ Every project is a card with its own picture, or a gradient in its colour. Point
 
 ![Project cards, with the dates and progress of Lighthouse showing](images/projects.png)
 
-The Backlog, Active and Done tabs keep ideas and finished work out of the way of what you're doing now.
+The two buttons in the corner add a task or a document without opening the project. The Backlog, Active and Done tabs keep ideas and finished work out of the way of what you're doing now.
 
 ## Week planner
 
@@ -56,7 +56,9 @@ The **+** on a day lists the open tasks from the running sprints, grouped by pro
 
 ## Inside a project
 
-Click a card and the project opens over the dashboard.
+Click a card and the project opens over the dashboard, on one page: what it's about, where the time went, documents, the sprint board, the backlog, epics and sprints. Collapse what you don't need; it stays that way.
+
+![The Lighthouse project, with its description, hours per epic and documents](images/project.png)
 
 ### Board
 
@@ -64,39 +66,47 @@ The running sprint, from Backlog to Done. Drag a card to change its status. When
 
 ![The sprint board of the Lighthouse project](images/board.png)
 
+Tasks that aren't in a sprint yet wait in the backlog below it. Select a few and add them to a sprint in one go.
+
 ### Epics
 
-The big parts of a project, each with a due date, progress and hours.
+The big parts of a project, each with a due date, progress and hours. Open one to see all its tasks, whatever sprint they're in.
 
-![Four epics with due dates and progress](images/epics.png)
+![Four epics with due dates and progress, one of them open with its tasks](images/epics.png)
 
 ### Sprints
 
-What's running, what's planned and what's behind you. Completed sprints keep their finished tasks, so you can look back.
+What's running, what's planned and what's behind you. A new sprint starts right after the last one and is just as long. Completed sprints keep their finished tasks, so you can look back.
 
 ![The list of sprints](images/sprints.png)
 
-### Overview
+### Time
 
 Hours per epic for any week, and the totals so far against the estimates.
 
-![Hours per epic for one week, and in total](images/overview.png)
+<img src="images/time.png" alt="Hours per epic for one week, and in total" width="725">
 
-There's also a **Backlog** tab for tasks that aren't in a sprint yet. Select a few and add them to a sprint in one go.
+### Documents
+
+Meeting notes, a plan, a first draft: write it down where the work is. Paste a screenshot straight into the text, add checklists and links, and connect the document to the epic or task it's about.
+
+<img src="images/document.png" alt="A document with a sketch and a checklist, linked to a task" width="750">
 
 ## Tasks
 
-A task holds everything about the work: epic, sprint, status, priority, day, estimate, tags, links, a checklist and a description in Markdown.
+A task holds everything about the work: epic, sprint, status, priority, day, estimate, tags, links, and a description with room for checklists and screenshots.
 
-<img src="images/task.png" alt="Task detail with its fields, running timer, time log and description" width="550">
+<img src="images/task.png" alt="Task detail with its fields, running timer, time log and description" width="540">
 
 ## Time tracking
 
 Start the timer on any project task. It stays visible in the title bar, and there's one timer at a time: starting another task stops the first.
 
-- **Forgot to stop?** Every hour a notification asks if you're still working on it. If you don't answer, the timer stops at the moment it asked, so a forgotten timer can't log a whole evening.
+- **Forgot to stop?** Every hour a notification asks if you're still working on it. If you don't answer, the time counts up to the moment it asked, so a forgotten timer can't log a whole evening.
 - **Sleep, shutdown or sign-out** ends the session too.
 - **Every session is in the task's time log**, where you can correct it, delete it or add one by hand.
+
+<img src="images/reminder.png" alt="The notification: Still working on Fix the mirror puzzle in room 3? Yes or No" width="364">
 
 Closing the window doesn't stop anything. A small icon next to the clock keeps the timer going, and you can stop it from there:
 
@@ -106,15 +116,15 @@ Closing the window doesn't stop anything. A small icon next to the clock keeps t
 
 Your sites, apps, folders and files, one click away. Drag the tiles into the order you like.
 
-<img src="images/launcher.png" alt="Launcher tiles" width="158"> <img src="images/launcher-form.png" alt="Adding wikipedia.org to the launcher" width="410">
+<img src="images/launcher.png" alt="Launcher tiles" width="195"> <img src="images/launcher-form.png" alt="Adding wikipedia.org to the launcher" width="390">
 
 Type an address or browse to a file, and the app finds the name and the icon itself. You can always pick your own.
 
 ## Search and undo
 
-<img src="images/search.png" alt="Search results for light" width="223" align="right">
+<img src="images/search.png" alt="Search results for light" width="280" align="right">
 
-**Ctrl+K** searches your tasks, projects and epics as you type. Press Enter to open the first result.
+**Ctrl+K** searches your projects, epics, tasks and documents as you type, their texts included. Press Enter to open the first result.
 
 **Ctrl+Z** undoes edits, moves and deletes, for as long as the window is open. After a delete, an Undo button also appears for a few seconds. Tracked time is never undone.
 
@@ -130,7 +140,7 @@ The app follows the light or dark theme of Windows. For the background you can c
 
 <img src="images/settings.png" alt="Appearance settings with gradient presets" width="680">
 
-Settings also has the timer's reminder interval, starting with Windows, and everything about your data.
+Settings also has the timer's reminder, starting with Windows, your data, and **Check for updates**, which installs a new version when you ask for it.
 
 ## Your data
 

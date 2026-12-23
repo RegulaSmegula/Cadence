@@ -12,7 +12,7 @@
 To-dos, projects, planning and time tracking for Windows 11.<br>
 Fast, native, and all yours: no account, no server, no subscription.
 
-[Take the tour](docs/TOUR.md) · [Releases](https://github.com/RegulaSmegula/Cadence/releases) · [Report a problem](https://github.com/RegulaSmegula/Cadence/issues)
+**[Download](https://github.com/RegulaSmegula/Cadence/releases/latest)** · [Take the tour](docs/TOUR.md) · [Report a problem](https://github.com/RegulaSmegula/Cadence/issues)
 
 <br>
 
@@ -33,7 +33,9 @@ The dentist, the groceries and the standup sit in seven simple day lists. Your b
 
 ## Projects that look like yours
 
-Give each project a picture and open it to find everything inside: a sprint board, epics with due dates, and how much time went where. It's enough structure to run a real project, and little enough that you'll keep using it.
+Give each project a picture and open it to find everything on one page: a sprint board, epics with due dates, notes and documents, and how much time went where. It's enough structure to run a real project, and little enough that you'll keep using it.
+
+![A project with its description, hours per epic and documents](docs/images/project.png)
 
 ![The sprint board of a project](docs/images/board.png)
 
@@ -41,7 +43,7 @@ Give each project a picture and open it to find everything inside: a sprint boar
 
 Start a timer on any task and get to work. Cadence compares the hours with your estimate and shows them per week. If you forget to stop, it asks whether you're still there, so a forgotten timer never logs your whole evening.
 
-![Hours per epic for one week, and in total](docs/images/overview.png)
+<img src="docs/images/time.png" alt="Hours per epic for one week, and in total" width="725">
 
 ## Feels like part of Windows
 
@@ -59,9 +61,12 @@ Everything lives in one folder that you choose, with automatic snapshots to go b
 
 ## Get Cadence
 
-The first release is on its way. It will appear under [Releases](https://github.com/RegulaSmegula/Cadence/releases), with an installer for Windows 11.
+**[Download the latest version](https://github.com/RegulaSmegula/Cadence/releases/latest)** and run `Cadence-Setup`.<br>
+It's free, and it runs on 64-bit Windows 11 (22H2 or newer).
 
-Until then, **[take the tour](docs/TOUR.md)**.
+Curious first? **[Take the tour](docs/TOUR.md)**.
+
+<sub>The installer isn't signed, so Windows may say it "protected your PC". Choose **More info**, then **Run anyway**.</sub>
 
 </div>
 
