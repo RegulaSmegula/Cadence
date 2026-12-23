@@ -11,6 +11,7 @@ public sealed partial class SearchRow(SearchHit? hit, string heading)
     public string Title => Hit?.Title ?? "No results";
     public string Detail => Hit?.Detail ?? "";
     public string Glyph => Hit?.Kind switch { SearchKind.Project => "\uE8B7", SearchKind.Epic => "\uE8EC", SearchKind.Task => "\uE73A", _ => "" };
+    public bool HasDescription => Hit is { HasDescription: true };
     /// <summary>The colour of the project or epic; none for a quick item.</summary>
     public SolidColorBrush? Brush { get; } = hit?.Color is { } color ? Ui.Brush(color) : null;
 
@@ -28,5 +29,5 @@ public sealed partial class SearchRow(SearchHit? hit, string heading)
     }
 
     /// <summary>For Narrator and UI automation.</summary>
-    public override string ToString() => Hit is null ? Title : $"{Hit.Kind}: {Title}{(Detail.Length > 0 ? $", {Detail}" : "")}";
+    public override string ToString() => Hit is null ? Title : $"{Hit.Kind}: {Title}{(Detail.Length > 0 ? $", {Detail}" : "")}{(HasDescription ? ", has a description" : "")}";
 }

@@ -113,6 +113,7 @@
                             Grid.Column="1"
                             Orientation="Horizontal"
                             Spacing="8">
+                            <FontIcon Style="{StaticResource DescriptionIconStyle}" Visibility="{x:Bind vm:Ui.ShowIf(HasDescription), Mode=OneWay}" />
                             <TextBlock
                                 VerticalAlignment="Center"
                                 Style="{StaticResource SecondaryCaptionTextBlockStyle}"

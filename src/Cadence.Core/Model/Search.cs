@@ -6,7 +6,7 @@ public enum SearchKind { Project, Epic, Task }
 
 /// <param name="Color">Of the project or epic (a task: its project's).</param>
 /// <param name="Detail">Where it is, or the piece of the description that matches.</param>
-public sealed record SearchHit(SearchKind Kind, Guid Id, string Title, string? Color, string Detail);
+public sealed record SearchHit(SearchKind Kind, Guid Id, string Title, string? Color, string Detail, bool HasDescription = false);
 
 /// <summary>
 /// The title bar's search: project and epic names, and titles and descriptions of tasks and quick items.
@@ -40,7 +40,7 @@ public static class Search
             .OrderBy(x => x.InTitle ? Rank(x.Task.Title, words) : 3).ThenBy(x => x.Task.CompletedAt is not null).ThenByDescending(x => x.Task.UpdatedAt).Take(MaxTasks)
             .Select(x => new SearchHit(SearchKind.Task, x.Task.Id, x.Task.Title,
                 x.Task.ProjectId is { } id ? projects.GetValueOrDefault(id)?.Color : null,
-                x.InTitle ? Where(x.Task) : Snippet(x.Task.DescriptionMd!, words))));
+                x.InTitle ? Where(x.Task) : Snippet(x.Task.DescriptionMd!, words), x.Task.DescriptionMd is not null)));
         return hits;
 
         string Where(TaskItem task)

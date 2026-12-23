@@ -74,6 +74,7 @@
                                     <ColumnDefinition Width="52" />
                                     <ColumnDefinition Width="16" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
                                     VerticalAlignment="Center"
@@ -93,6 +94,7 @@
                                         TextWrapping="NoWrap"
                                         Visibility="{x:Bind vm:Ui.ShowIfText(Detail), Mode=OneTime}" />
                                 </StackPanel>
+                                <FontIcon Grid.Column="3" Style="{StaticResource DescriptionIconStyle}" Visibility="{x:Bind vm:Ui.ShowIf(HasDescription), Mode=OneTime}" />
                             </Grid>
                         </DataTemplate>
                     </AutoSuggestBox.ItemTemplate>

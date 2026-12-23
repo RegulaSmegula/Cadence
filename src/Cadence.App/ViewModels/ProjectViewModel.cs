@@ -71,6 +71,7 @@ public sealed partial class BacklogRowViewModel(ProjectViewModel owner, bool isH
     public string Status { get; private set; } = "";
     public bool IsDone { get; private set; }
     public Priority Priority { get; private set; }
+    public bool HasDescription { get; private set; }
     public string SelectName => $"Select {Title}";
 
     [ObservableProperty]
@@ -97,12 +98,13 @@ public sealed partial class BacklogRowViewModel(ProjectViewModel owner, bool isH
         IsDone = task.Status == TaskItemStatus.Done;
         Status = Ui.StatusNames[(int)task.Status];
         Priority = task.Priority;
+        HasDescription = task.DescriptionMd is not null;
         Detail = ProjectList.TimeText(task);
         OnPropertyChanged(string.Empty);
     }
 
     public override string ToString() => IsHeader ? $"{Title}, {Detail}"
-        : string.Join(", ", new[] { Title, Status, Priority == Priority.None ? "" : $"{Priority} priority", Detail }.Where(s => s.Length > 0));
+        : string.Join(", ", new[] { Title, Status, Priority == Priority.None ? "" : $"{Priority} priority", HasDescription ? "has a description" : "", Detail }.Where(s => s.Length > 0));
 }
 
 /// <summary>The project overlay: header, Epics and Backlog tabs; <see cref="SprintsViewModel"/> has Sprints and Board, <see cref="OverviewViewModel"/> Overview.</summary>

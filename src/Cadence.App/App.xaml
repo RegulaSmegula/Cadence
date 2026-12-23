@@ -49,6 +49,15 @@
                 <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
             </Style>
 
+            <!-- "This task has a description": the same mark wherever a task is shown. Bind its Visibility. -->
+            <Style x:Key="DescriptionIconStyle" BasedOn="{StaticResource SecondaryIconStyle}" TargetType="FontIcon">
+                <Setter Property="Glyph" Value="&#xE8E4;" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="AutomationProperties.Name" Value="Has a description" />
+                <Setter Property="ToolTipService.ToolTip" Value="Has a description" />
+            </Style>
+
             <!-- Markdown (Controls/MarkdownView). -->
             <Style x:Key="CodeBlockStyle" TargetType="Border">
                 <Setter Property="Padding" Value="12,8" />

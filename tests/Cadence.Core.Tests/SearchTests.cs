@@ -50,6 +50,7 @@ public class SearchTests
         ProjectList.AddTask(_data, _project, null, "the budget", Now);
         var hits = Search.Find(_data, "budget");
         Assert.Equal(["budget 2", "budget 1", "the budget", "a"], hits.Select(h => h.Title));
+        Assert.Equal([false, false, false, true], hits.Select(h => h.HasDescription));
         Assert.Equal("Ask about the **budget** of the whole thing", hits[3].Detail);
     }
 

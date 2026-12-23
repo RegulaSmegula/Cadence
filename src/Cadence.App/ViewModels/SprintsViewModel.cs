@@ -56,6 +56,7 @@ public sealed partial class TaskCardViewModel(Guid id, TimerViewModel timer, Act
     public string Time { get; private set; } = "";
     public Priority Priority { get; private set; }
     public bool HasPriority => Priority != Priority.None;
+    public bool HasDescription { get; private set; }
     public bool IsDone { get; private set; }
     /// <summary>False: only a title, so no second row.</summary>
     public bool HasDetails { get; private set; }
@@ -111,12 +112,13 @@ public sealed partial class TaskCardViewModel(Guid id, TimerViewModel timer, Act
         Tip = IsPlanner ? $"{Title}\n{project.Name}" : Title;
         IsRunning = timer.TaskId == Id;
         Elapsed = IsRunning ? timer.Elapsed : "";
-        HasDetails = epic is not null || Time.Length > 0 || HasPriority;
+        HasDescription = task.DescriptionMd is not null;
+        HasDetails = epic is not null || Time.Length > 0 || HasPriority || HasDescription;
         OnPropertyChanged(string.Empty);
     }
 
     public override string ToString() => string.Join(", ",
-        new[] { Title, Epic, Time, Priority == Priority.None ? "" : $"{Priority} priority", IsPlanner ? Ui.StatusNames[(int)Status] : "", IsOverdue ? "overdue" : "", IsRunning ? "timer running" : "" }.Where(s => s.Length > 0));
+        new[] { Title, Epic, Time, Priority == Priority.None ? "" : $"{Priority} priority", HasDescription ? "has a description" : "", IsPlanner ? Ui.StatusNames[(int)Status] : "", IsOverdue ? "overdue" : "", IsRunning ? "timer running" : "" }.Where(s => s.Length > 0));
 }
 
 /// <summary>A column of the board: one status.</summary>

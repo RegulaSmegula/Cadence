@@ -18,6 +18,7 @@ public sealed partial class PickerRowViewModel(PickerRowKind kind, Guid id) : Ob
     public string? Color { get; private set; }
     /// <summary>Spent / estimate.</summary>
     public string Time { get; private set; } = "";
+    public bool HasDescription { get; private set; }
     /// <summary>The other day the task is planned on.</summary>
     public string Day { get; private set; } = "";
     /// <summary>The task is on the picker's day.</summary>
@@ -34,13 +35,14 @@ public sealed partial class PickerRowViewModel(PickerRowKind kind, Guid id) : Ob
     {
         Title = task.Title;
         Time = ProjectList.TimeText(task);
+        HasDescription = task.DescriptionMd is not null;
         IsHere = task.ScheduledDate == day;
         Day = IsHere ? "" : task.ScheduledDate?.ToString("ddd d MMM", CultureInfo.InvariantCulture) ?? "";
         OnPropertyChanged(string.Empty);
     }
 
     public override string ToString() => Kind != PickerRowKind.Task ? Title
-        : $"{Title}{(IsHere ? ", planned on this day" : Day.Length > 0 ? $", planned on {Day}" : "")}";
+        : $"{Title}{(HasDescription ? ", has a description" : "")}{(IsHere ? ", planned on this day" : Day.Length > 0 ? $", planned on {Day}" : "")}";
 }
 
 /// <summary>The planner's "+" picker: tasks from the active sprints, to put on one day.</summary>

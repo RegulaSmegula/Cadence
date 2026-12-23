@@ -52,6 +52,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="20" />
                     <ColumnDefinition Width="96" />
                     <ColumnDefinition Width="84" />
@@ -72,21 +73,22 @@
                     TextDecorations="{x:Bind views:DayColumn.Strike(IsDone), Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
                     ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}" />
+                <FontIcon Grid.Column="2" Style="{StaticResource DescriptionIconStyle}" Visibility="{x:Bind vm:Ui.ShowIf(HasDescription), Mode=OneWay}" />
                 <FontIcon
-                    Grid.Column="2"
+                    Grid.Column="3"
                     FontSize="14"
                     Glyph="{x:Bind vm:Ui.PriorityGlyph(Priority), Mode=OneWay}"
                     Style="{x:Bind views:BacklogTab.PriorityStyle(Priority), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind vm:Ui.PriorityTip(Priority), Mode=OneWay}" />
                 <TextBlock
-                    Grid.Column="3"
+                    Grid.Column="4"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Style="{StaticResource SecondaryCaptionTextBlockStyle}"
                     Text="{x:Bind Detail, Mode=OneWay}"
                     ToolTipService.ToolTip="Time spent / estimate" />
                 <TextBlock
-                    Grid.Column="4"
+                    Grid.Column="5"
                     VerticalAlignment="Center"
                     Style="{StaticResource SecondaryCaptionTextBlockStyle}"
                     Text="{x:Bind Status, Mode=OneWay}" />
