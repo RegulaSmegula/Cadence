@@ -7,7 +7,7 @@ using Cadence.Services;
 
 namespace Cadence.ViewModels;
 
-/// <summary>A sprint: its card on the Sprints tab, and the header of the board.</summary>
+/// <summary>A sprint: its row in the Sprints section, and the header of the board.</summary>
 public sealed partial class SprintViewModel(Guid id) : ObservableObject
 {
     public Guid Id { get; } = id;
@@ -161,14 +161,14 @@ public sealed partial class BoardColumnViewModel(SprintsViewModel owner, TaskIte
     internal void Drop(TaskCardViewModel card, int gap) => owner.Move(card.Id, Status, gap < Cards.Count ? Cards[gap].Id : null);
 }
 
-/// <summary>A project's Sprints and Board tabs. <see cref="ProjectViewModel"/> refreshes it.</summary>
+/// <summary>A project's sprints and its board. <see cref="ProjectViewModel"/> refreshes it.</summary>
 public sealed partial class SprintsViewModel : ObservableObject, IDisposable
 {
     private readonly DataService _data;
     private readonly TimerViewModel _timer;
     private readonly Dictionary<Guid, SprintViewModel> _sprints = [];
     private readonly Dictionary<Guid, TaskCardViewModel> _cards = [];
-    /// <summary>A sprint opened from the Sprints tab or the board's sprint menu; null: the active one.</summary>
+    /// <summary>A sprint opened from the Sprints section or the board's sprint menu; null: the active one.</summary>
     private Guid? _shown;
     private Guid? _active;
 

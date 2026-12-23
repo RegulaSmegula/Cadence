@@ -5,12 +5,12 @@ using Cadence.ViewModels;
 
 namespace Cadence.Views;
 
-/// <summary>The Sprints tab of a project. A click opens the sprint on the board.</summary>
-public sealed partial class SprintsTab : UserControl
+/// <summary>The sprints on the project page. A click opens the sprint on the board.</summary>
+public sealed partial class SprintsSection : UserControl
 {
     private readonly ProjectView _owner;
 
-    internal SprintsTab(ProjectView owner)
+    internal SprintsSection(ProjectView owner)
     {
         _owner = owner;
         InitializeComponent();
@@ -20,8 +20,6 @@ public sealed partial class SprintsTab : UserControl
 
     public static Style StateStyle(bool active) =>
         (Style)Application.Current.Resources[active ? "CaptionStrongTextBlockStyle" : "SecondaryCaptionTextBlockStyle"];
-
-    private void OnNewSprint(object sender, RoutedEventArgs e) => App.Window.EditSprint(ViewModel.ProjectId, null);
 
     private void OnSprintClick(object sender, ItemClickEventArgs e) => _owner.ShowBoard(((SprintViewModel)e.ClickedItem).Id);
 

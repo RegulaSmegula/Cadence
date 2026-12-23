@@ -3,7 +3,7 @@ using Cadence.Core.Model;
 
 namespace Cadence.Views;
 
-/// <summary>What can be done with a sprint: on the Sprints tab and in the board's header.</summary>
+/// <summary>What can be done with a sprint: in the Sprints section and in the board's header.</summary>
 internal static class SprintMenu
 {
     public static MenuFlyout Create(Guid id, Action? open = null)

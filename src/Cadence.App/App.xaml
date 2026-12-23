@@ -82,6 +82,14 @@
                 <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
             </Style>
 
+            <!-- A collapsible section of a page: Settings and the project page. -->
+            <Style x:Key="PageSectionStyle" TargetType="Expander">
+                <Setter Property="IsExpanded" Value="True" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
+
             <!-- One row (card) of a Settings section. -->
             <Style x:Key="SettingsRowStyle" TargetType="Border">
                 <Setter Property="Padding" Value="16,12" />

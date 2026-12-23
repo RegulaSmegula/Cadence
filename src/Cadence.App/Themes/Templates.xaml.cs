@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Cadence.ViewModels;
+using Cadence.Views;
 
 namespace Cadence.Themes;
 
@@ -32,6 +33,11 @@ public sealed partial class Templates : ResourceDictionary
         pulse.Duration = TimeSpan.FromSeconds(2);
         pulse.IterationBehavior = AnimationIterationBehavior.Forever;
         visual.StartAnimation("Opacity", pulse);
+    }
+
+    private void OnTaskRowContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is TaskRowViewModel row) Menus.Show(TaskMenu.Create(row.MenuIds), sender, e);
     }
 
     private void OnChipClick(object sender, RoutedEventArgs e)

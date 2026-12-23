@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.EpicsSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:views="using:Cadence.Views"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <Grid>
+        <TextBlock
+            Style="{StaticResource HintTextStyle}"
+            Text="No epics yet. An epic is a larger piece of the project with its own due date."
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.HasNoEpics), Mode=OneWay}" />
+        <ItemsControl
+            x:Name="Epics"
+            AutomationProperties.Name="Epics"
+            IsTabStop="False"
+            ItemsSource="{x:Bind ViewModel.Epics, Mode=OneTime}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProjectEpicViewModel">
+                    <Grid
+                        AllowDrop="True"
+                        DragLeave="OnDragLeave"
+                        DragOver="OnDragOver"
+                        Drop="OnDrop"
+                        Tag="{x:Bind}">
+                        <Expander
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            AutomationProperties.Name="{x:Bind Label, Mode=OneWay}"
+                            IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}">
+                            <Expander.Header>
+                                <Grid
+                                    MinHeight="60"
+                                    Margin="-8,0,0,0"
+                                    Background="Transparent"
+                                    ColumnSpacing="16"
+                                    ContextRequested="OnContextRequested"
+                                    DragStarting="OnDragStarting"
+                                    DropCompleted="OnDropCompleted"
+                                    PointerPressed="OnHeaderPressed"
+                                    Tag="{x:Bind}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="152" />
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle
+                                        Margin="0,12"
+                                        Fill="{x:Bind Brush, Mode=OneWay}"
+                                        RadiusX="2"
+                                        RadiusY="2" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock
+                                            AutomationProperties.HeadingLevel="Level3"
+                                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                                            Text="{x:Bind Name, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap"
+                                            ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind Count, Mode=OneWay}" />
+                                            <TextBlock
+                                                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                                                Text="{x:Bind Time, Mode=OneWay}"
+                                                ToolTipService.ToolTip="Time spent / estimate" />
+                                            <FontIcon Style="{StaticResource DescriptionIconStyle}" Visibility="{x:Bind vm:Ui.ShowIf(HasDescription), Mode=OneWay}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <FontIcon
+                                            FontSize="14"
+                                            Glyph="&#xE787;"
+                                            Style="{StaticResource SecondaryIconStyle}" />
+                                        <TextBlock Style="{x:Bind views:EpicsSection.DueStyle(DueState), Mode=OneWay}" Text="{x:Bind Due, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Grid Grid.Column="3" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="36" />
+                                        </Grid.ColumnDefinitions>
+                                        <ProgressBar
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="Progress"
+                                            Foreground="{x:Bind Brush, Mode=OneWay}"
+                                            Maximum="1"
+                                            Value="{x:Bind Progress, Mode=OneWay}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind Percent, Mode=OneWay}" />
+                                    </Grid>
+                                    <StackPanel
+                                        Grid.Column="4"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal">
+                                        <Button
+                                            Width="32"
+                                            Height="32"
+                                            Padding="0"
+                                            AutomationProperties.Name="{x:Bind vm:Ui.Label('Open', Name), Mode=OneWay}"
+                                            Click="OnOpenClick"
+                                            Style="{StaticResource SubtleButtonStyle}"
+                                            Tag="{x:Bind}"
+                                            ToolTipService.ToolTip="Description and documents">
+                                            <FontIcon FontSize="14" Glyph="&#xE8A7;" />
+                                        </Button>
+                                        <Button
+                                            Width="32"
+                                            Height="32"
+                                            Padding="0"
+                                            AutomationProperties.Name="{x:Bind vm:Ui.Label('Options for', Name), Mode=OneWay}"
+                                            Click="OnMoreClick"
+                                            Style="{StaticResource SubtleButtonStyle}"
+                                            Tag="{x:Bind}">
+                                            <FontIcon FontSize="14" Glyph="&#xE712;" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Expander.Header>
+                            <!-- Made when the epic is first expanded. -->
+                            <StackPanel x:Name="Details" x:Load="{x:Bind HasOpened, Mode=OneWay}" Spacing="8">
+                                <controls:MarkdownEditor IsCompact="True" ViewModel="{x:Bind Description, Mode=OneTime}" />
+                                <controls:RowList
+                                    Margin="-8,0"
+                                    AutomationProperties.Name="{x:Bind vm:Ui.Label('Tasks of', Name), Mode=OneWay}"
+                                    ItemTemplate="{StaticResource TaskRowTemplate}"
+                                    ItemsSource="{x:Bind Tasks, Mode=OneTime}" />
+                                <Button
+                                    Height="32"
+                                    Margin="-8,0"
+                                    Padding="8,0"
+                                    AutomationProperties.Name="{x:Bind vm:Ui.Label('Add a task to', Name), Mode=OneWay}"
+                                    Command="{x:Bind AddTaskCommand}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource SubtleButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="12" Glyph="&#xE710;" />
+                                        <TextBlock Text="Add a task" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Expander>
+                        <!-- Where a dragged epic goes: above this one, or below it. -->
+                        <Rectangle
+                            Height="2"
+                            Margin="0,-5"
+                            Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                            IsHitTestVisible="False"
+                            RadiusX="1"
+                            RadiusY="1"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

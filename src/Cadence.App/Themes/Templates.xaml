@@ -124,7 +124,7 @@
                             <FontIcon
                                 FontSize="12"
                                 Glyph="{x:Bind vm:Ui.PriorityGlyph(Priority), Mode=OneWay}"
-                                Style="{x:Bind views:BacklogTab.PriorityStyle(Priority), Mode=OneWay}"
+                                Style="{x:Bind views:BacklogSection.PriorityStyle(Priority), Mode=OneWay}"
                                 ToolTipService.ToolTip="{x:Bind vm:Ui.PriorityTip(Priority), Mode=OneWay}"
                                 Visibility="{x:Bind vm:Ui.ShowIf(HasPriority), Mode=OneWay}" />
                         </StackPanel>
@@ -182,6 +182,84 @@
                     IsHitTestVisible="False" />
             </Grid>
         </Border>
+    </DataTemplate>
+
+    <!-- A project task as a row: in the backlog and under its epic. In a RowList, which has no DataContext: hence the Tag. -->
+    <DataTemplate x:Key="TaskRowTemplate" x:DataType="vm:TaskRowViewModel">
+        <Button
+            Height="36"
+            Padding="8,0"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch"
+            AutomationProperties.Name="{x:Bind Label, Mode=OneWay}"
+            Command="{x:Bind OpenCommand}"
+            ContextRequested="OnTaskRowContextRequested"
+            Style="{StaticResource SubtleButtonStyle}"
+            Tag="{x:Bind}">
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="96" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="84" />
+            </Grid.ColumnDefinitions>
+            <!-- Without a gap where the checkbox isn't there. -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    Width="20"
+                    Margin="0,0,12,0"
+                    MinWidth="0"
+                    Padding="0"
+                    AutomationProperties.Name="{x:Bind SelectName, Mode=OneWay}"
+                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                    Style="{StaticResource LeanCheckBoxStyle}"
+                    ToolTipService.ToolTip="Select"
+                    Visibility="{x:Bind vm:Ui.ShowIf(CanSelect), Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Opacity="{x:Bind views:DayColumn.DoneOpacity(IsDone), Mode=OneWay}"
+                    Text="{x:Bind Title, Mode=OneWay}"
+                    TextDecorations="{x:Bind views:DayColumn.Strike(IsDone), Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}" />
+            </Grid>
+            <FontIcon Grid.Column="1" Style="{StaticResource DescriptionIconStyle}" Visibility="{x:Bind vm:Ui.ShowIf(HasDescription), Mode=OneWay}" />
+            <FontIcon
+                Grid.Column="2"
+                FontSize="14"
+                Glyph="{x:Bind vm:Ui.PriorityGlyph(Priority), Mode=OneWay}"
+                Style="{x:Bind views:BacklogSection.PriorityStyle(Priority), Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind vm:Ui.PriorityTip(Priority), Mode=OneWay}" />
+            <TextBlock
+                Grid.Column="3"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                Text="{x:Bind Detail, Mode=OneWay}"
+                ToolTipService.ToolTip="Time spent / estimate" />
+            <TextBlock
+                Grid.Column="4"
+                Width="120"
+                VerticalAlignment="Center"
+                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                Text="{x:Bind Sprint, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap"
+                Visibility="{x:Bind vm:Ui.ShowIfText(Sprint), Mode=OneWay}" />
+            <TextBlock
+                Grid.Column="5"
+                VerticalAlignment="Center"
+                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                Text="{x:Bind Status, Mode=OneWay}" />
+        </Grid>
+        </Button>
     </DataTemplate>
 
     <!-- An epic's due date or a sprint in the planner: on its day, in the deadlines strip, and under the week's title. -->

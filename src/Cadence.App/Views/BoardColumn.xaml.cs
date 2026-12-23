@@ -13,6 +13,8 @@ public sealed partial class BoardColumn : UserControl
 {
     /// <summary>The card being dragged; drags only happen within this window.</summary>
     private static TaskCardViewModel? s_dragged;
+    /// <summary>The column under the pointer during a drag.</summary>
+    private static BoardColumn? s_over;
     /// <summary>Runs while a card is held near the top or bottom: DragOver only comes when the pointer moves.</summary>
     private readonly DispatcherTimer _scroll = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private double _dragY;
@@ -26,6 +28,16 @@ public sealed partial class BoardColumn : UserControl
     }
 
     public BoardColumnViewModel ViewModel { get; }
+
+    internal static bool IsDragging => s_dragged is not null;
+
+    /// <summary>The page scrolled under a pointer that is held still.</summary>
+    internal static void PageScrolled(double by)
+    {
+        if (s_over is not { } column) return;
+        column._dragY += by;
+        column.ShowDropLine(column.GapAt(column._dragY));
+    }
 
     private void OnCardClick(object sender, ItemClickEventArgs e) => App.Window.OpenTask(((TaskCardViewModel)e.ClickedItem).Id);
 
@@ -71,6 +83,7 @@ public sealed partial class BoardColumn : UserControl
     private void OnDragOver(object sender, DragEventArgs e)
     {
         if (s_dragged is null || !ViewModel.CanEdit) return;
+        s_over = this;
         _dragY = e.GetPosition(Cards).Y;
         ShowDropLine(GapAt(_dragY));
         if (_dragY < 32 || _dragY > Cards.ActualHeight - 32) _scroll.Start();
@@ -92,6 +105,7 @@ public sealed partial class BoardColumn : UserControl
     private void EndDragOver()
     {
         _scroll.Stop();
+        if (s_over == this) s_over = null;
         DropLine.Visibility = DropHighlight.Visibility = Visibility.Collapsed;
     }
 

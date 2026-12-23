@@ -42,7 +42,7 @@
                 Grid.Column="1"
                 Orientation="Horizontal"
                 Spacing="16">
-                <TextBlock Style="{x:Bind views:EpicsTab.DueStyle(Epic.DueState), Mode=OneWay}" Text="{x:Bind Epic.Due, Mode=OneWay}" />
+                <TextBlock Style="{x:Bind views:EpicsSection.DueStyle(Epic.DueState), Mode=OneWay}" Text="{x:Bind Epic.Due, Mode=OneWay}" />
                 <TextBlock Style="{StaticResource HintTextStyle}" Text="{x:Bind Epic.Count, Mode=OneWay}" />
                 <TextBlock
                     Style="{StaticResource HintTextStyle}"

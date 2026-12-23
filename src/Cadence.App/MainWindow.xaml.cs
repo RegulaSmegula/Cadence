@@ -117,13 +117,13 @@ public sealed partial class MainWindow : Window
         ShowForm(new ProjectEditView(viewModel), close => viewModel.Closed += close);
     }
 
-    /// <summary>Opens an epic: its project on the Epics tab, with the epic's card in focus.</summary>
+    /// <summary>Opens an epic: its project, with that epic expanded and in focus.</summary>
     public void OpenEpic(Guid id)
     {
         if (App.Data.Data.Epics.Find(e => e.Id == id) is { } epic) OpenProject(epic.ProjectId, epic: id);
     }
 
-    /// <summary>Opens a sprint: its project with that sprint on the board.</summary>
+    /// <summary>Opens a sprint: its project, at the board with that sprint.</summary>
     public void OpenSprint(Guid id)
     {
         if (App.Data.Data.Sprints.Find(s => s.Id == id) is { } sprint) OpenProject(sprint.ProjectId, sprint: id);
@@ -138,8 +138,10 @@ public sealed partial class MainWindow : Window
         if (_project is { } open && open.ViewModel.Id == id && Overlays.IsOnTop(open)) // from the search box
         {
             if (epic is { } shown) open.ShowEpic(shown);
+            if (sprint is { } board) open.ShowBoard(board);
             return;
         }
+        var started = System.Diagnostics.Stopwatch.StartNew();
         var viewModel = new ProjectViewModel(App.Data, Timer, id);
         var view = new ProjectView(viewModel);
         if (epic is { } e) view.ShowEpic(e);
@@ -151,12 +153,20 @@ public sealed partial class MainWindow : Window
             animations.PrepareToAnimate("project", picture);
             view.Loaded += (_, _) => animations.GetAnimation("project")?.TryStart(view.PictureElement);
         }
-        Overlays.Show(view, new Windows.Foundation.Size(1600, 1000), OverlayKind.Banner, () =>
+        Overlays.Show(view, new Windows.Foundation.Size(1600, 1240), OverlayKind.Banner, () =>
         {
             viewModel.Dispose();
             if (_project == view) _project = null;
         });
         _project = view;
+        CompositionTarget.Rendering += OnShown;
+
+        void OnShown(object? sender, object e)
+        {
+            CompositionTarget.Rendering -= OnShown;
+            // Rendering comes before the layout of its frame; low priority comes after it.
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => Log.Info($"open project->firstFrame {started.ElapsedMilliseconds} ms"));
+        }
     }
 
     private EpicDetailView? _epicDetail;
@@ -264,11 +274,13 @@ public sealed partial class MainWindow : Window
         if (App.Data.Data.Tasks.Find(t => t.Id == id && t.Kind != TaskKind.Group) is { } task) ShowTask(task, session, isNew: false);
     }
 
-    /// <summary>Opens an empty task for a project's backlog. It's kept once something is filled in.</summary>
-    public void NewTask(Guid projectId)
+    /// <summary>Opens an empty task for a project's backlog, in one of its epics if given. It's kept once something is filled in.</summary>
+    public void NewTask(Guid projectId, Guid? epic = null)
     {
-        if (App.Data.Data.Projects.Find(p => p.Id == projectId) is { } project)
-            ShowTask(ProjectList.NewTask(App.Data.Data, project, DateTimeOffset.UtcNow), null, isNew: true);
+        if (App.Data.Data.Projects.Find(p => p.Id == projectId) is not { } project) return;
+        var task = ProjectList.NewTask(App.Data.Data, project, DateTimeOffset.UtcNow);
+        task.EpicId = epic;
+        ShowTask(task, null, isNew: true);
     }
 
     private void ShowTask(TaskItem task, Guid? session, bool isNew)

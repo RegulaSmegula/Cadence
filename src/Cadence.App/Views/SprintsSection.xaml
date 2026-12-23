@@ -1,36 +1,19 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <UserControl
-    x:Class="Cadence.Views.SprintsTab"
+    x:Class="Cadence.Views.SprintsSection"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="using:Cadence.Views"
     xmlns:vm="using:Cadence.ViewModels">
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Button
-            Margin="24,16,24,12"
-            AutomationProperties.Name="New sprint"
-            Click="OnNewSprint">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon FontSize="14" Glyph="&#xE710;" />
-                <TextBlock Text="New sprint" />
-            </StackPanel>
-        </Button>
         <TextBlock
-            Grid.Row="1"
-            Margin="24,48,24,24"
-            HorizontalAlignment="Center"
             Style="{StaticResource HintTextStyle}"
             Text="No sprints yet. A sprint is a set of tasks to finish in a week or two."
             Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.HasNoSprints), Mode=OneWay}" />
         <ListView
             x:Name="Rows"
-            Grid.Row="1"
-            Padding="24,0,24,24"
+            Margin="0,0,0,-8"
             AutomationProperties.Name="Sprints"
             ContextRequested="OnContextRequested"
             IsItemClickEnabled="True"
@@ -60,7 +43,7 @@
                                     <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Name, Mode=OneWay}" />
                                     <TextBlock
                                         VerticalAlignment="Center"
-                                        Style="{x:Bind views:SprintsTab.StateStyle(IsActive), Mode=OneWay}"
+                                        Style="{x:Bind views:SprintsSection.StateStyle(IsActive), Mode=OneWay}"
                                         Text="{x:Bind StateText, Mode=OneWay}" />
                                     <TextBlock
                                         VerticalAlignment="Center"

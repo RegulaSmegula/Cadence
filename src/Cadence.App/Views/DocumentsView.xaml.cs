@@ -21,6 +21,9 @@ public sealed partial class DocumentsView : UserControl
         set { _viewModel = value; Bindings.Update(); }
     }
 
+    /// <summary>False on the project page, where the section's header has the title and the button.</summary>
+    public bool ShowsTitle { get; set; } = true;
+
     /// <summary>Shown when there are none.</summary>
     public string Hint { get; set; } = "No documents yet.";
 

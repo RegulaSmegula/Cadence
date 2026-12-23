@@ -4,13 +4,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Cadence.Core;
+using Cadence.Core.Logging;
 using Cadence.Core.Model;
 using Cadence.Services;
 
 namespace Cadence.ViewModels;
 
-/// <summary>An epic: its card on the Epics tab.</summary>
-public sealed partial class EpicViewModel(Guid id) : ObservableObject
+/// <summary>An epic and its numbers.</summary>
+public partial class EpicViewModel(Guid id) : ObservableObject
 {
     public Guid Id { get; } = id;
     public string Name { get; private set; } = "";
@@ -38,7 +40,57 @@ public sealed partial class EpicViewModel(Guid id) : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
+    /// <summary>For Narrator, on the Expander.</summary>
+    public string Label => ToString();
+
     public override string ToString() => $"{Name}, {Due}{(DueState == DueState.Overdue ? ", overdue" : "")}, {Count}{(HasDescription ? ", has a description" : "")}";
+}
+
+/// <summary>An epic on the project page: its header, and while it's expanded its description and tasks.</summary>
+public sealed partial class ProjectEpicViewModel : EpicViewModel
+{
+    private readonly ProjectViewModel _owner;
+
+    internal ProjectEpicViewModel(ProjectViewModel owner, Epic epic, MarkdownEditViewModel description, bool isExpanded) : base(epic.Id)
+    {
+        _owner = owner;
+        Description = description;
+        _isExpanded = HasOpened = isExpanded;
+    }
+
+    private bool _isExpanded;
+
+    /// <summary>Set by the user; remembered.</summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (value == _isExpanded) return;
+            Expand(value);
+            _owner.Remember(this);
+        }
+    }
+
+    /// <summary>Its content is made at the first time, and then kept, also for the collapse animation.</summary>
+    [ObservableProperty]
+    public partial bool HasOpened { get; set; }
+
+    public MarkdownEditViewModel Description { get; }
+
+    /// <summary>All its tasks, in any sprint or none.</summary>
+    public ObservableCollection<TaskRowViewModel> Tasks { get; } = [];
+
+    /// <summary>Not remembered: something opened this epic.</summary>
+    internal void Expand(bool value)
+    {
+        _isExpanded = value;
+        if (value) { HasOpened = true; _owner.RefreshTasks(this); }
+        OnPropertyChanged(nameof(IsExpanded));
+    }
+
+    [RelayCommand]
+    private void AddTask() => App.Window.NewTask(_owner.Id, Id);
 }
 
 /// <summary>A choice in an epic, project or sprint ComboBox. Id is null for "none" or "all".</summary>
@@ -60,8 +112,8 @@ public sealed partial class Choice(Guid? id, string name, string? color = null)
     }
 }
 
-/// <summary>A row of the Backlog tab: an epic header or a task.</summary>
-public sealed partial class BacklogRowViewModel(ProjectViewModel owner, bool isHeader, Guid? id) : ObservableObject
+/// <summary>A task in the backlog or under its epic, or the header of an epic in the backlog.</summary>
+public sealed partial class TaskRowViewModel(ProjectViewModel owner, bool isHeader, Guid? id) : ObservableObject
 {
     public bool IsHeader { get; } = isHeader;
     /// <summary>The task, or a header's epic (null: No epic).</summary>
@@ -71,6 +123,10 @@ public sealed partial class BacklogRowViewModel(ProjectViewModel owner, bool isH
     /// <summary>Header: open tasks and time. Task: spent / estimate.</summary>
     public string Detail { get; private set; } = "";
     public string Status { get; private set; } = "";
+    /// <summary>Its sprint, under an epic; empty in the backlog, where no task has one.</summary>
+    public string Sprint { get; private set; } = "";
+    /// <summary>Backlog rows have a checkbox.</summary>
+    public bool CanSelect { get; private set; }
     public bool IsDone { get; private set; }
     public Priority Priority { get; private set; }
     public bool HasDescription { get; private set; }
@@ -94,8 +150,17 @@ public sealed partial class BacklogRowViewModel(ProjectViewModel owner, bool isH
         OnPropertyChanged(string.Empty);
     }
 
-    internal void UpdateTask(TaskItem task)
+    [RelayCommand]
+    private void Open() => App.Window.OpenTask(Id!.Value);
+
+    /// <summary>The tasks its menu is for: on a selected row the whole selection, otherwise that row.</summary>
+    internal List<Guid> MenuIds => IsSelected ? owner.SelectedIds : [Id!.Value];
+
+    /// <param name="sprint">What to show as its sprint; null in the backlog.</param>
+    internal void UpdateTask(TaskItem task, string? sprint)
     {
+        CanSelect = sprint is null;
+        Sprint = sprint ?? "";
         Title = task.Title;
         IsDone = task.Status == TaskItemStatus.Done;
         Status = Ui.StatusNames[(int)task.Status];
@@ -105,31 +170,34 @@ public sealed partial class BacklogRowViewModel(ProjectViewModel owner, bool isH
         OnPropertyChanged(string.Empty);
     }
 
+    /// <summary>For Narrator: rows aren't in a ListView, which would ask <see cref="ToString"/> itself.</summary>
+    public string Label => ToString();
+
     public override string ToString() => IsHeader ? $"{Title}, {Detail}"
-        : string.Join(", ", new[] { Title, Status, Priority == Priority.None ? "" : $"{Priority} priority", HasDescription ? "has a description" : "", Detail }.Where(s => s.Length > 0));
+        : string.Join(", ", new[] { Title, Sprint, Status, Priority == Priority.None ? "" : $"{Priority} priority", HasDescription ? "has a description" : "", Detail }.Where(s => s.Length > 0));
 }
 
-/// <summary>The project overlay: header, Epics and Backlog tabs; <see cref="SprintsViewModel"/> has Sprints and Board, <see cref="OverviewViewModel"/> Overview.</summary>
+/// <summary>The project overlay: header, description, backlog and epics; <see cref="SprintsViewModel"/> has the board and the sprints, <see cref="TimeViewModel"/> the time.</summary>
 public sealed partial class ProjectViewModel : ObservableObject, IDisposable
 {
     private readonly DataService _data;
-    private readonly Dictionary<Guid, EpicViewModel> _epics = [];
-    private readonly Dictionary<(bool Header, Guid? Id), BacklogRowViewModel> _rows = [];
+    private readonly Dictionary<Guid, ProjectEpicViewModel> _epics = [];
+    private readonly Dictionary<(bool Header, Guid? Id), TaskRowViewModel> _rows = [];
     private string? _imagePath;
-    private OverviewViewModel? _overview;
 
     internal ProjectViewModel(DataService data, TimerViewModel timer, Guid id)
     {
         _data = data;
         Id = id;
         Sprints = new SprintsViewModel(data, timer, id);
+        TimeSpent = new TimeViewModel(data, id);
         Description = new(Find()?.DescriptionMd, (text, typing) =>
         {
             if (Find() is not { } project) return;
             project.DescriptionMd = text;
             data.MarkChanged(mergeKey: typing ? $"description {id}" : null);
         });
-        Documents = new(data, d => d.ProjectId == id, () => App.Window.NewDocument(id), showLinks: true);
+        Documents = new(data, d => d.ProjectId == id, () => App.Window.NewDocument(id), showLinks: true, limit: 4);
         data.Changed += Refresh;
         Refresh();
     }
@@ -164,27 +232,61 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
 
     public SprintsViewModel Sprints { get; }
 
-    /// <summary>Made when its tab is first shown.</summary>
-    internal OverviewViewModel Overview => _overview ??= new OverviewViewModel(_data, Id);
+    public TimeViewModel TimeSpent { get; }
 
     // ---------------------------------------------------------------- epics
 
-    public ObservableCollection<EpicViewModel> Epics { get; } = [];
+    public ObservableCollection<ProjectEpicViewModel> Epics { get; } = [];
 
     [ObservableProperty]
     public partial bool HasNoEpics { get; set; }
 
-    /// <summary>After a drag on the Epics tab.</summary>
-    internal void SaveEpicOrder()
+    internal void MoveEpic(Guid id, Guid? before)
     {
-        for (var i = 0; i < Epics.Count; i++)
-            if (_data.Data.Epics.Find(e => e.Id == Epics[i].Id) is { } epic) epic.SortOrder = i;
+        if (_data.Data.Epics.Find(e => e.Id == id) is not { } epic || id == before) return;
+        ProjectList.Move(_data.Data, epic, before);
         _data.MarkChanged();
+    }
+
+    /// <summary>Which epics are expanded is kept on this PC, not in the data: it's no edit to undo or sync.</summary>
+    internal void Remember(ProjectEpicViewModel epic)
+    {
+        var open = _data.Machine.OpenEpics;
+        if (epic.IsExpanded) open.Add(epic.Id);
+        else open.Remove(epic.Id);
+        open.RemoveWhere(id => !_data.Data.Epics.Exists(e => e.Id == id));
+        SaveMachine();
+    }
+
+    internal bool IsCollapsed(string section) => _data.Machine.CollapsedSections.Contains(section);
+
+    internal void Remember(string section, bool isCollapsed)
+    {
+        if (isCollapsed ? _data.Machine.CollapsedSections.Add(section) : _data.Machine.CollapsedSections.Remove(section)) SaveMachine();
+    }
+
+    private void SaveMachine()
+    {
+        try { _data.Machine.Save(AppPaths.MachineState); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error("machine.json could not be saved", e); } // the next one will
+    }
+
+    internal void RefreshTasks(ProjectEpicViewModel epic)
+    {
+        var data = _data.Data;
+        var tasks = ProjectList.InEpic(data, epic.Id);
+        var known = epic.Tasks.ToDictionary(r => r.Id!.Value);
+        Ui.Sync(epic.Tasks, tasks.ConvertAll(t =>
+        {
+            var row = known.GetValueOrDefault(t.Id) ?? new TaskRowViewModel(this, isHeader: false, t.Id);
+            row.UpdateTask(t, data.Sprints.Find(s => s.Id == t.SprintId)?.Name ?? "No sprint");
+            return row;
+        }));
     }
 
     // ---------------------------------------------------------------- backlog
 
-    public ObservableCollection<BacklogRowViewModel> Backlog { get; } = [];
+    public ObservableCollection<TaskRowViewModel> Backlog { get; } = [];
 
     [ObservableProperty]
     public partial bool BacklogIsEmpty { get; set; }
@@ -223,8 +325,6 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
     }
 
     partial void OnShowDoneChanged(bool value) => Refresh();
-
-    internal void FilterTo(Guid epic) => FilterIndex = Math.Max(0, Choice.IndexOf(FilterChoices, epic));
 
     internal void AddTo(Guid? epic)
     {
@@ -284,11 +384,13 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
             OnPropertyChanged(name);
 
         var epics = ProjectList.Epics(data, Id);
-        var wanted = new List<EpicViewModel>();
+        var wanted = new List<ProjectEpicViewModel>();
         foreach (var epic in epics)
         {
-            if (!_epics.TryGetValue(epic.Id, out var vm)) _epics[epic.Id] = vm = new EpicViewModel(epic.Id);
+            if (!_epics.TryGetValue(epic.Id, out var vm)) _epics[epic.Id] = vm = NewEpic(epic);
             vm.Update(data, epic, DashboardViewModel.Today);
+            vm.Description.Refresh(epic.DescriptionMd);
+            if (vm.IsExpanded) RefreshTasks(vm);
             wanted.Add(vm);
         }
         Ui.Sync(Epics, wanted);
@@ -299,7 +401,18 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
         Sprints.Refresh();
         Description.Refresh(project.DescriptionMd);
         Documents.Refresh();
-        _overview?.Refresh();
+        TimeSpent.Refresh();
+    }
+
+    private ProjectEpicViewModel NewEpic(Epic epic)
+    {
+        var id = epic.Id; // not the epic: an undo replaces it
+        return new(this, epic, new(epic.DescriptionMd, (text, typing) =>
+        {
+            if (_data.Data.Epics.Find(e => e.Id == id) is not { } found) return;
+            found.DescriptionMd = text;
+            _data.MarkChanged(mergeKey: typing ? $"description {id}" : null);
+        }), _data.Machine.OpenEpics.Contains(id));
     }
 
     private void UpdateChoices(List<Epic> epics)
@@ -323,31 +436,30 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
     private void UpdateBacklog(DataPayload data, List<Epic> epics)
     {
         var all = ProjectList.Backlog(data, Id);
-        var rows = new List<BacklogRowViewModel>();
+        var rows = new List<TaskRowViewModel>();
         foreach (var epic in epics.Append<Epic?>(null))
         {
             if (FilterIndex > 0 && FilterChoices[FilterIndex].Id != epic?.Id) continue;
             var tasks = all.Where(t => t.EpicId == epic?.Id).ToList();
-            // An epic without tasks still shows, so its "+" is there; "No epic" only when it has some.
             var shown = tasks.Where(t => ShowDone || t.Status != TaskItemStatus.Done).ToList();
-            if (epic is null && shown.Count == 0) continue;
+            if (shown.Count == 0) continue; // the Epics section has them all
             var header = Row(true, epic?.Id);
             header.UpdateHeader(epic, tasks);
             rows.Add(header);
             foreach (var task in shown)
             {
                 var row = Row(false, task.Id);
-                row.UpdateTask(task);
+                row.UpdateTask(task, null);
                 rows.Add(row);
             }
         }
         Ui.Sync(Backlog, rows);
         foreach (var key in _rows.Where(r => !rows.Contains(r.Value)).Select(r => r.Key).ToList()) _rows.Remove(key);
         SelectionChanged();
-        BacklogIsEmpty = rows.All(r => r.IsHeader);
+        BacklogIsEmpty = rows.Count == 0;
         BacklogHint = data.Tasks.Exists(t => t.ProjectId == Id) ? "No open tasks here outside the sprints." : "No tasks yet. Type one above and press Enter.";
 
-        BacklogRowViewModel Row(bool header, Guid? id) =>
-            _rows.TryGetValue((header, id), out var row) ? row : _rows[(header, id)] = new BacklogRowViewModel(this, header, id);
+        TaskRowViewModel Row(bool header, Guid? id) =>
+            _rows.TryGetValue((header, id), out var row) ? row : _rows[(header, id)] = new TaskRowViewModel(this, header, id);
     }
 }

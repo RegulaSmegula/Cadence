@@ -9,7 +9,7 @@ using Cadence.Services;
 
 namespace Cadence.ViewModels;
 
-/// <summary>A bar of the Overview tab: an epic's hours. A value; replaced, never updated.</summary>
+/// <summary>A bar of the Time section: an epic's hours. A value; replaced, never updated.</summary>
 /// <param name="Color">The epic's; null: no epic.</param>
 /// <param name="Part">0..1 of the track.</param>
 /// <param name="IsOver">More time spent than estimated.</param>
@@ -20,14 +20,14 @@ public sealed partial record TimeBar(string Name, string? Color, double Part, st
     public GridLength Rest => new(1 - Part, GridUnitType.Star);
 }
 
-/// <summary>A project's Overview tab: spent against estimate per epic, and the hours per epic in a week. <see cref="ProjectViewModel"/> refreshes it.</summary>
-public sealed partial class OverviewViewModel : ObservableObject
+/// <summary>A project's time: spent against estimate per epic, and the hours per epic in a week. <see cref="ProjectViewModel"/> refreshes it.</summary>
+public sealed partial class TimeViewModel : ObservableObject
 {
     private readonly DataService _data;
     private readonly Guid _projectId;
     private DateOnly _monday = Week.MondayOf(DashboardViewModel.Today);
 
-    internal OverviewViewModel(DataService data, Guid projectId)
+    internal TimeViewModel(DataService data, Guid projectId)
     {
         _data = data;
         _projectId = projectId;

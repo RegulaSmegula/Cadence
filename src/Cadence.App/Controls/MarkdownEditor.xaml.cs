@@ -35,6 +35,30 @@ public sealed partial class MarkdownEditor : UserControl
     public string Title { get; set; } = "Description";
     public string BoxName => Title.Length > 0 ? Title : "Text";
 
+    /// <summary>On the project page: no title, the buttons beside the text, lines that aren't too long, and without text only the hint.</summary>
+    public bool IsCompact
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value) return;
+            Title = "";
+            Layout.RowSpacing = 0;
+            Bar.Margin = new Thickness(12, 0, 0, 0);
+            Bar.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetRow(Bar, 1);
+            Grid.SetColumn(Bar, 1);
+            Grid.SetColumnSpan(Bar, 1);
+            Reader.MaxWidth = 960;
+            Reader.HorizontalAlignment = HorizontalAlignment.Left;
+            HintButton.Margin = new Thickness(-8, 0, 0, 0);
+            Bindings.Update(); // the title
+        }
+    }
+
+    private Visibility ShowBar(bool showHint) => Ui.HideIf(IsCompact && showHint);
+
     /// <summary>Shown when there is no text; a click starts editing.</summary>
     public string Hint { get; set; } = "Add a description…";
 
@@ -54,7 +78,7 @@ public sealed partial class MarkdownEditor : UserControl
     {
         if (ViewModel is null) return;
         ViewModel.IsEditing = edit;
-        if (!edit) { ModeButton.Focus(FocusState.Programmatic); return; }
+        if (!edit) { (IsCompact && ViewModel.ShowHint ? HintButton : ModeButton).Focus(FocusState.Programmatic); return; }
         Box.UpdateLayout(); // it was collapsed
         Box.Focus(FocusState.Programmatic);
         Box.Select(Box.Text.Length, 0);

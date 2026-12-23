@@ -8,6 +8,7 @@
 
     <!-- Transparent, so an image can be dropped anywhere on it. -->
     <Grid
+        x:Name="Layout"
         AllowDrop="True"
         Background="Transparent"
         DragOver="OnDragOver"
@@ -17,7 +18,15 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid ColumnSpacing="4">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid
+            x:Name="Bar"
+            Grid.ColumnSpan="2"
+            ColumnSpacing="4"
+            Visibility="{x:Bind ShowBar(ViewModel.ShowHint), Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -61,6 +70,7 @@
             Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsEditing), Mode=OneWay}" />
         <!-- Scrolls only where the height is limited (a document); in a form it's as tall as its text. -->
         <ScrollViewer
+            x:Name="Reader"
             Grid.Row="1"
             IsTabStop="False"
             Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowRendered), Mode=OneWay}">
@@ -70,6 +80,7 @@
             </Grid>
         </ScrollViewer>
         <Button
+            x:Name="HintButton"
             Grid.Row="1"
             Padding="8,6"
             HorizontalAlignment="Stretch"

@@ -5,13 +5,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Cadence.ViewModels">
 
-    <!-- In a detail the list is as tall as its rows; where the height is limited it scrolls. -->
-    <Grid RowSpacing="8">
+    <!-- As tall as its rows. -->
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid>
+        <Grid Margin="0,0,0,8" Visibility="{x:Bind vm:Ui.ShowIf(ShowsTitle), Mode=OneTime}">
             <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Documents" />
             <Button
                 Padding="10,3,10,4"
@@ -97,5 +98,14 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
+        <Button
+            Grid.Row="2"
+            Margin="-12,0"
+            Padding="12,5,12,6"
+            Command="{x:Bind ViewModel.ToggleAllCommand, Mode=OneWay}"
+            Content="{x:Bind ViewModel.MoreText, Mode=OneWay}"
+            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+            Style="{StaticResource SubtleButtonStyle}"
+            Visibility="{x:Bind vm:Ui.ShowIfText(ViewModel.MoreText), Mode=OneWay}" />
     </Grid>
 </UserControl>
