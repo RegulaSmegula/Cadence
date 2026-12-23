@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.12.0</Version>
+    <Version>0.13.0</Version>
     <!-- What Windows shows for both executables, e.g. in Task Manager and in Settings → Apps → Startup. -->
     <Product>Cadence</Product>
     <AssemblyTitle>Cadence</AssemblyTitle>
