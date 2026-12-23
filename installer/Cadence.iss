@@ -78,8 +78,9 @@ Source: "{#Source}\*"; Excludes: "*.pdb,*.winmd"; DestDir: "{app}"; Flags: recur
 Name: "{userprograms}\{#Name}"; Filename: "{app}\Cadence.Tray.exe"; IconFilename: "{app}\Assets\AppIcon.ico"; Comment: "To-dos, projects, planning and time tracking"; AppUserModelID: "{#AppUserModelId}"; AppUserModelToastActivatorCLSID: "{#ToastClsid}"
 
 [Registry]
-; Start with Windows: on at the first install, the user's choice after that (Settings → Startup in the app).
-Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#Name}"; ValueData: """{app}\Cadence.Tray.exe"""; Check: IsFirstInstall
+; Start with Windows: on at the first install, the user's choice after that (Settings → Startup in the app). An entry that is
+; there is written again: up to 0.12 it had no --startup.
+Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#Name}"; ValueData: """{app}\Cadence.Tray.exe"" --startup"; Check: StartsWithWindows
 
 [Run]
 Filename: "{app}\Cadence.Tray.exe"; Parameters: "--open"; Description: "Open {#Name}"; Flags: postinstall nowait skipifsilent
@@ -115,9 +116,9 @@ begin
   end;
 end;
 
-function IsFirstInstall: Boolean;
+function StartsWithWindows: Boolean;
 begin
-  Result := FirstInstall;
+  Result := FirstInstall or RegValueExists(HKCU, '{#RunKey}', '{#Name}');
 end;
 
 { Closes a running Cadence with the version that is installed now. It saves, and a running timer goes on after the update. }
@@ -140,7 +141,7 @@ end;
 
 function OpenAgain(Param: String): String;
 begin
-  if DashboardWasOpen then Result := '--open' else Result := '';
+  if DashboardWasOpen then Result := '--open' else Result := '--background';
 end;
 
 procedure CurPageChanged(CurPageID: Integer);

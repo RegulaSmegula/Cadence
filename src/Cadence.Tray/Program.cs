@@ -9,9 +9,12 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace Cadence.Tray;
 
 /// <summary>
-/// Arguments, for the installer (keep them working: an update runs them on the version that is installed):
-/// --open also opens the dashboard; --exit closes a running Cadence; --exit-for-update does that too, but lets a running
-/// timer go on in the next Tray. The last two return when everything has closed.
+/// Without arguments (the shortcut, a pin on the taskbar) or with --open, the dashboard opens too; a Tray that is running
+/// already does it then. Other arguments: --startup, from Windows at sign-in: opens it if the user wants that, once the
+/// data is there. --background: the icon only. --exit closes a running Cadence; --exit-for-update does that too, but lets
+/// a running timer go on in the next Tray; both return when everything has closed. Windows adds -Embedding when it starts
+/// us for the answer to a reminder. Keep them working: the "Start with Windows" entry has --startup, and an update runs
+/// --exit-for-update on the version that is installed.
 /// </summary>
 internal static class Program
 {
@@ -30,9 +33,11 @@ internal static class Program
             return 0;
         }
 
+        var open = args is [] || args.Contains("--open");
         using var mutex = new Mutex(true, AppPaths.TrayMutex, out var isFirst);
         if (!isFirst)
         {
+            if (!open) return 0;
             // Started again (Start menu) while a Tray is running: ask it to open the dashboard. The user just launched
             // us, so we hold the foreground right; let the App window take it.
             PInvoke.AllowSetForegroundWindow(PInvoke.ASFW_ANY);
@@ -44,7 +49,7 @@ internal static class Program
         while (OldData.TakeOver() is { } problem)
             if (PInvoke.MessageBox(HWND.Null, problem, AppPaths.DisplayName,
                     MESSAGEBOX_STYLE.MB_RETRYCANCEL | MESSAGEBOX_STYLE.MB_ICONWARNING | MESSAGEBOX_STYLE.MB_SETFOREGROUND) != MESSAGEBOX_RESULT.IDRETRY) return 1;
-        TrayHost.Run(open: args.Contains("--open"));
+        TrayHost.Run(open, atStartup: args.Contains("--startup"));
         Log.Info("exit");
         return 0;
     }

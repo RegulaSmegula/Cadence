@@ -26,6 +26,27 @@
                     IsOn="{x:Bind ViewModel.IsOn, Mode=TwoWay}" />
             </Grid>
         </Border>
+        <Border Style="{StaticResource SettingsRowStyle}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon VerticalAlignment="Center" FontSize="16" Glyph="&#xE8A7;" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Open the dashboard at startup" />
+                    <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind ViewModel.DashboardDetail, Mode=OneWay}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ToggleSwitch
+                    Grid.Column="2"
+                    MinWidth="0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Open the dashboard at startup"
+                    IsEnabled="{x:Bind ViewModel.IsOn, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.OpensDashboard, Mode=TwoWay}" />
+            </Grid>
+        </Border>
         <HyperlinkButton Command="{x:Bind ViewModel.OpenWindowsSettingsCommand}" Content="Startup apps in Windows Settings" />
     </StackPanel>
 </UserControl>

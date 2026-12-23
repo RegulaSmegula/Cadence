@@ -5,12 +5,13 @@ namespace Cadence.Views;
 
 public sealed partial class StartupSettingsView : UserControl
 {
-    public StartupSettingsView()
+    public StartupSettingsView(StartupSettingsViewModel viewModel)
     {
+        ViewModel = viewModel;
         InitializeComponent();
         // Every time the page is shown: it can have been changed in Windows.
         Loaded += (_, _) => ViewModel.Refresh();
     }
 
-    public StartupSettingsViewModel ViewModel { get; } = new();
+    public StartupSettingsViewModel ViewModel { get; }
 }

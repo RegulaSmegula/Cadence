@@ -2,12 +2,14 @@ using System.Text.Json;
 
 namespace Cadence.Core.Storage;
 
-/// <summary>machine.json: this PC's identity and its choice of data folder. Never synced.</summary>
+/// <summary>machine.json: this PC's identity and its own settings. Never synced.</summary>
 public sealed class MachineState
 {
     public Guid MachineId { get; set; }
     /// <summary>Null until the first-run dialog has run.</summary>
     public string? DataFolder { get; set; }
+    /// <summary>Open the dashboard too when Windows starts Cadence.</summary>
+    public bool OpenAtStartup { get; set; } = true;
 
     public static string MachineName => Environment.MachineName;
 

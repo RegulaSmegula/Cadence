@@ -14,11 +14,17 @@ public class MachineStateTests
             var first = MachineState.Load(path);
             Assert.NotEqual(Guid.Empty, first.MachineId);
             Assert.Null(first.DataFolder);
+            Assert.True(first.OpenAtStartup);
 
             first.DataFolder = @"G:\My Drive\Dashboard";
+            first.OpenAtStartup = false;
             first.Save(path);
             var again = MachineState.Load(path);
+            Assert.False(again.OpenAtStartup);
             Assert.Equal((first.MachineId, first.DataFolder), (again.MachineId, again.DataFolder));
+
+            File.WriteAllText(path, $$"""{"machineId":"{{first.MachineId}}"}"""); // of a version without the setting
+            Assert.True(MachineState.Load(path).OpenAtStartup);
 
             File.WriteAllText(path, "{garbage");
             var fresh = MachineState.Load(path);

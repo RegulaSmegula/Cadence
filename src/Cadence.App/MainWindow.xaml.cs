@@ -101,7 +101,7 @@ public sealed partial class MainWindow : Window
     public void ShowSettings(SettingsView.Section? section = null)
     {
         if (App.Data.Store is null) return; // still loading
-        _settings ??= new SettingsView(ViewModel.Appearance, new TimerSettingsViewModel(App.Data), new DataSettingsViewModel(App.Data, ViewModel));
+        _settings ??= new SettingsView(ViewModel.Appearance, new StartupSettingsViewModel(App.Data.Machine), new TimerSettingsViewModel(App.Data), new DataSettingsViewModel(App.Data, ViewModel));
         _settings.Show(section);
         if (section == SettingsView.Section.Data) ViewModel.Dismiss("conflict-copies"); // the section lists them
         if (!Overlays.IsShowing(_settings)) Overlays.Show(_settings, new Windows.Foundation.Size(880, 760));

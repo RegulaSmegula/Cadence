@@ -37,11 +37,13 @@ internal static class TrayHost
     private static long _launchedAt = -LaunchGraceMs;
     /// <summary>To send when the App being launched says hello.</summary>
     private static OpenTask? _openTask;
+    /// <summary>Started by Windows, and the dashboard still has to open once the data is there.</summary>
+    private static bool _openWhenReady;
 
     /// <summary>The App has the data; otherwise the Tray may write it.</summary>
     public static bool AppIsWriter => _writer is { IsConnected: true };
 
-    public static unsafe void Run(bool open)
+    public static unsafe void Run(bool open, bool atStartup)
     {
         EnableDarkMenus();
         var instance = (HINSTANCE)(nint)PInvoke.GetModuleHandle((PCWSTR)null).Value;
@@ -72,6 +74,7 @@ internal static class TrayHost
         Reminder.Register();
         _ = ServePipeAsync();
         if (open) ShowDashboard();
+        else if (atStartup) _ = OpenWhenReadyAsync();
 
         MSG msg;
         while (PInvoke.GetMessage(&msg, HWND.Null, 0, 0) > 0)
@@ -79,6 +82,22 @@ internal static class TrayHost
             PInvoke.TranslateMessage(&msg);
             PInvoke.DispatchMessage(&msg);
         }
+    }
+
+    private static async Task OpenWhenReadyAsync()
+    {
+        var machine = MachineState.Load(AppPaths.MachineState);
+        if (!machine.OpenAtStartup) return;
+        _openWhenReady = true;
+        // Not on the UI thread: a cloud drive can take long to answer, and the icon has to work meanwhile.
+        var ready = await Task.Run(() => StartupWait.UntilAsync(() => StartupWait.IsReady(machine, AppPaths.LocalRoot), StartupWait.Patience, StartupWait.Interval));
+        Post(() =>
+        {
+            if (!_openWhenReady) return; // it was opened by hand
+            _openWhenReady = false;
+            Log.Info(ready ? "startup: opening the dashboard" : "startup: the data didn't come in time; staying in the tray");
+            if (ready) ShowDashboard();
+        });
     }
 
     private static bool AppIsRunning()
@@ -260,6 +279,7 @@ internal static class TrayHost
 
     public static void ShowDashboard()
     {
+        _openWhenReady = false;
         if (_app is { IsConnected: true } app)
         {
             PInvoke.AllowSetForegroundWindow((uint)_appPid);
@@ -360,6 +380,7 @@ internal static class TrayHost
                             _app = channel;
                             _appPid = hello.Pid;
                             _launchedAt = -LaunchGraceMs;
+                            _openWhenReady = false;
                             if (_openTask is { } open) _ = SendAsync(channel, open);
                             _openTask = null;
                         });

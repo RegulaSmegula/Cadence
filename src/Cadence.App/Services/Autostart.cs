@@ -5,7 +5,8 @@ using Microsoft.Win32;
 namespace Cadence.Services;
 
 /// <summary>
-/// "Start with Windows": the Tray in the Run key of this user. The installer adds it at the first install. Windows keeps
+/// "Start with Windows": the Tray in the Run key of this user. The installer adds it at the first install. Its
+/// --startup tells the Tray that Windows started it. Windows keeps
 /// its own switch for the entry (Settings → Apps → Startup, Task Manager) in StartupApproved.
 /// </summary>
 internal static class Autostart
@@ -27,7 +28,7 @@ internal static class Autostart
     public static void Set(bool on)
     {
         using var run = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (on) run.SetValue(AppPaths.DisplayName, $"\"{Path.Combine(AppContext.BaseDirectory, "Cadence.Tray.exe")}\"");
+        if (on) run.SetValue(AppPaths.DisplayName, $"\"{Path.Combine(AppContext.BaseDirectory, "Cadence.Tray.exe")}\" --startup");
         else run.DeleteValue(AppPaths.DisplayName, throwOnMissingValue: false);
         Log.Info($"start with Windows: {(on ? "on" : "off")}");
     }
