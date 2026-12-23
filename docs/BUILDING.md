@@ -33,6 +33,16 @@ This writes `artifacts\Cadence-Setup-<version>.exe`, with the version from `Dire
 
 The installer needs no administrator rights. It puts the app in `%LOCALAPPDATA%\Programs\Cadence`. Running a newer one updates Cadence: it closes the app, replaces it and starts it again. Uninstalling leaves your data in place. `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` installs without showing anything.
 
+## A release
+
+**Settings → About → Check for updates** looks at the latest release on GitHub. For the app to find it:
+
+- the tag is `v1.2.3`, with the version from `Directory.Build.props`;
+- the installer is attached as `Cadence-Setup-1.2.3.exe`, the name the script gives it;
+- it isn't a draft or a pre-release.
+
+The app compares the download with the SHA-256 that GitHub calculates for the file. The description of the release is shown in the app as the release notes.
+
 ## What's where
 
 | Folder | What's in it |

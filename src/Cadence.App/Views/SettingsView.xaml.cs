@@ -14,11 +14,11 @@ public sealed partial class SettingsView : UserControl
 
     private readonly DataSettingsViewModel _data;
 
-    internal SettingsView(AppearanceSettingsViewModel appearance, StartupSettingsViewModel startup, TimerSettingsViewModel timer, DataSettingsViewModel data)
+    internal SettingsView(AppearanceSettingsViewModel appearance, StartupSettingsViewModel startup, TimerSettingsViewModel timer, DataSettingsViewModel data, UpdateViewModel update)
     {
         _data = data;
         InitializeComponent();
-        UserControl[] views = [new AppearanceSettingsView(appearance), new StartupSettingsView(startup), new TimerSettingsView(timer), new DataSettingsView(data), new AboutSettingsView()];
+        UserControl[] views = [new AppearanceSettingsView(appearance), new StartupSettingsView(startup), new TimerSettingsView(timer), new DataSettingsView(data), new AboutSettingsView(update)];
         for (var i = 0; i < views.Length; i++) At((Section)i).Content = views[i];
     }
 

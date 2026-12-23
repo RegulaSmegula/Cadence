@@ -29,6 +29,8 @@ public sealed partial class MainWindow : Window
         Overlays.Blur = new ElementBlur(DashboardHost, BlurLayer, BlurSurface);
         Root.Loaded += (_, _) => _loaded.TrySetResult();
         viewModel.DataSettingsRequested += () => ShowSettings(SettingsView.Section.Data);
+        // With only Settings open, there's nothing half done that closing would lose.
+        viewModel.Update.IsWaitedFor = () => _settings is not null && Overlays.IsOnTop(_settings) && Overlays.Children.Count == 1;
         viewModel.SessionRequested += (task, session) => OpenTask(task, session);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -101,7 +103,7 @@ public sealed partial class MainWindow : Window
     public void ShowSettings(SettingsView.Section? section = null)
     {
         if (App.Data.Store is null) return; // still loading
-        _settings ??= new SettingsView(ViewModel.Appearance, new StartupSettingsViewModel(App.Data.Machine), new TimerSettingsViewModel(App.Data), new DataSettingsViewModel(App.Data, ViewModel));
+        _settings ??= new SettingsView(ViewModel.Appearance, new StartupSettingsViewModel(App.Data.Machine), new TimerSettingsViewModel(App.Data), new DataSettingsViewModel(App.Data, ViewModel), ViewModel.Update);
         _settings.Show(section);
         if (section == SettingsView.Section.Data) ViewModel.Dismiss("conflict-copies"); // the section lists them
         if (!Overlays.IsShowing(_settings)) Overlays.Show(_settings, new Windows.Foundation.Size(880, 760));

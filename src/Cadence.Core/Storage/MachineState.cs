@@ -14,6 +14,8 @@ public sealed class MachineState
     public HashSet<string> CollapsedSections { get; set; } = [];
     /// <summary>Epics whose tasks are shown on the project page.</summary>
     public HashSet<Guid> OpenEpics { get; set; } = [];
+    /// <summary>The version an update is being installed of, for the dashboard that opens after it.</summary>
+    public string? UpdatingTo { get; set; }
 
     public static string MachineName => Environment.MachineName;
 

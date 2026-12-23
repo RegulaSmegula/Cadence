@@ -143,6 +143,7 @@ public partial class App : Application
         var waiting = _whenLoaded!;
         _whenLoaded = null;
         foreach (var action in waiting) action();
+        _ = Window.ViewModel.Update.AfterStartAsync();
     }
 
     /// <summary>

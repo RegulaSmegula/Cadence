@@ -92,7 +92,7 @@ Filename: "{app}\Cadence.Tray.exe"; Parameters: "--exit"; RunOnceId: "exit"
 
 [Code]
 var
-  FirstInstall, TrayWasRunning, DashboardWasOpen, Installed: Boolean;
+  FirstInstall, TrayWasRunning, DashboardWasOpen, BackedUp, Installed: Boolean;
 
 function InstalledVersion(var Version: String): Boolean;
 begin
@@ -121,6 +121,16 @@ begin
   Result := FirstInstall or RegValueExists(HKCU, '{#RunKey}', '{#Name}');
 end;
 
+function CopyFolder(Source, Target: String): Boolean;
+var
+  ExitCode: Integer;
+begin
+  { robocopy: below 8 is success. /IS /IT: also files with the same size and time, which can still be of another version. }
+  Result := Exec(ExpandConstant('{sys}\robocopy.exe'), '"' + Source + '" "' + Target + '" /MIR /IS /IT /R:2 /W:1', '', SW_HIDE, ewWaitUntilTerminated, ExitCode)
+    and (ExitCode < 8);
+  if not Result then Log('Could not copy ' + Source + ' to ' + Target + ': ' + IntToStr(ExitCode));
+end;
+
 { Closes a running Cadence with the version that is installed now. It saves, and a running timer goes on after the update. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -132,11 +142,17 @@ begin
   if FileExists(ExpandConstant('{app}\Cadence.Tray.exe')) then
     if not Exec(ExpandConstant('{app}\Cadence.Tray.exe'), '--exit-for-update', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
       Log('Could not run --exit-for-update: ' + SysErrorMessage(ExitCode));
+  { Setup doesn't put back files it has replaced when it fails halfway; see DeinitializeSetup. }
+  if not FirstInstall and DirExists(ExpandConstant('{app}')) then
+  begin
+    BackedUp := CopyFolder(ExpandConstant('{app}'), ExpandConstant('{tmp}\previous'));
+    if not BackedUp then Result := 'The version that is installed now could not be kept safe, so nothing was changed.';
+  end;
 end;
 
 function StartAgainSilently: Boolean;
 begin
-  Result := WizardSilent and TrayWasRunning;
+  Result := WizardSilent and (TrayWasRunning or DashboardWasOpen);
 end;
 
 function OpenAgain(Param: String): String;
@@ -154,12 +170,13 @@ begin
   if CurStep = ssPostInstall then Installed := True;
 end;
 
-{ Closed for an update that then didn't happen: start it again. }
+{ An update that didn't happen: put the old version back, and start it again if it was closed for this. }
 procedure DeinitializeSetup;
 var
   ExitCode: Integer;
 begin
-  if TrayWasRunning and not Installed then
+  if BackedUp and not Installed then CopyFolder(ExpandConstant('{tmp}\previous'), ExpandConstant('{app}'));
+  if (TrayWasRunning or DashboardWasOpen) and not Installed then
     Exec(ExpandConstant('{app}\Cadence.Tray.exe'), OpenAgain(''), '', SW_SHOWNORMAL, ewNoWait, ExitCode);
 end;
 

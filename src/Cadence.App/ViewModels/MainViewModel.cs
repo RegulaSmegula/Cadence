@@ -19,6 +19,7 @@ public sealed partial class MainViewModel : ObservableObject
         Appearance = new AppearanceSettingsViewModel(data);
         Timer = new TimerViewModel(data);
         Dashboard = new DashboardViewModel(data, Timer);
+        Update = new UpdateViewModel(data, this);
         data.Changed += UpdateReview;
         data.HistoryMoved += () => Dismiss("undo"); // its button would undo something else now
         data.ReloadedExternal += disk => Show(new Notice
@@ -54,6 +55,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public DashboardViewModel Dashboard { get; }
 
+    public UpdateViewModel Update { get; }
+
     public ObservableCollection<Notice> Notices { get; } = [];
 
     /// <summary>Raised by <see cref="OpenDataSettingsCommand"/>; the window shows Settings → Data.</summary>
@@ -82,6 +85,19 @@ public sealed partial class MainViewModel : ObservableObject
             Title = $"Can't undo further back than “{task}”",
             Message = "That task has tracked time, which would be lost. You can still delete it.",
         }, InfoTimeout);
+    }
+
+    /// <summary>How the update went that closed the previous dashboard.</summary>
+    internal void ReportUpdate(bool done, Version current, string wanted)
+    {
+        if (done) Show(new Notice { Key = "update", Title = $"Cadence is updated to {current}", Severity = InfoBarSeverity.Success }, InfoTimeout);
+        else Show(new Notice
+        {
+            Key = "update",
+            Title = $"The update to {wanted} wasn't installed",
+            Message = $"You still have version {current}, and your data is as it was. You can try again in Settings → About.",
+            Severity = InfoBarSeverity.Error,
+        });
     }
 
     private Guid? _review;

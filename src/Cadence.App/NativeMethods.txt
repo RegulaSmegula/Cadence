@@ -10,3 +10,4 @@ MessageBox
 SetCurrentProcessExplicitAppUserModelID
 AllowSetForegroundWindow
 ASFW_ANY
+SetThreadErrorMode
