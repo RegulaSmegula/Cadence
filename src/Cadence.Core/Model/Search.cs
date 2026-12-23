@@ -2,22 +2,23 @@ using System.Globalization;
 
 namespace Cadence.Core.Model;
 
-public enum SearchKind { Project, Epic, Task }
+public enum SearchKind { Project, Epic, Task, Document }
 
-/// <param name="Color">Of the project or epic (a task: its project's).</param>
+/// <param name="Color">Of the project or epic (a task or document: its project's).</param>
 /// <param name="Detail">Where it is, or the piece of the description that matches.</param>
 public sealed record SearchHit(SearchKind Kind, Guid Id, string Title, string? Color, string Detail, bool HasDescription = false);
 
 /// <summary>
-/// The title bar's search: project and epic names, and titles and descriptions of tasks and quick items.
+/// The title bar's search: names, titles, descriptions and texts of projects, epics, tasks, quick items and documents.
 /// Every word must be somewhere in it, in any order; case and accents don't matter. Groups aren't found, only their items.
 /// </summary>
 public static class Search
 {
     public const int MaxNames = 5;
     public const int MaxTasks = 20;
+    public const int MaxDocuments = 10;
 
-    /// <summary>Projects, then epics, then tasks; the best matches first in each.</summary>
+    /// <summary>Projects, then epics, tasks and documents; the best matches first in each.</summary>
     public static List<SearchHit> Find(DataPayload data, string text)
     {
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
@@ -26,22 +27,35 @@ public static class Search
         var epics = data.Epics.ToDictionary(e => e.Id);
         var hits = new List<SearchHit>();
 
-        hits.AddRange(data.Projects.Where(p => Matches(p.Name, words))
-            .OrderBy(p => Rank(p.Name, words)).ThenBy(p => p.Status != ProjectStatus.Active).ThenBy(p => p.SortOrder).Take(MaxNames)
-            .Select(p => new SearchHit(SearchKind.Project, p.Id, p.Name, p.Color, p.Status.ToString())));
+        hits.AddRange(Best(data.Projects, p => p.Name, p => p.DescriptionMd)
+            .OrderBy(x => x.Rank).ThenBy(x => x.Item.Status != ProjectStatus.Active).ThenBy(x => x.Item.SortOrder).Take(MaxNames)
+            .Select(x => new SearchHit(SearchKind.Project, x.Item.Id, x.Item.Name, x.Item.Color, x.Snippet ?? x.Item.Status.ToString(), x.Item.DescriptionMd is not null)));
 
-        hits.AddRange(data.Epics.Where(e => Matches(e.Name, words) && projects.ContainsKey(e.ProjectId))
-            .OrderBy(e => Rank(e.Name, words)).ThenBy(e => projects[e.ProjectId].Status != ProjectStatus.Active).ThenBy(e => e.SortOrder).Take(MaxNames)
-            .Select(e => new SearchHit(SearchKind.Epic, e.Id, e.Name, e.Color, projects[e.ProjectId].Name)));
+        hits.AddRange(Best(data.Epics.Where(e => projects.ContainsKey(e.ProjectId)), e => e.Name, e => e.DescriptionMd)
+            .OrderBy(x => x.Rank).ThenBy(x => projects[x.Item.ProjectId].Status != ProjectStatus.Active).ThenBy(x => x.Item.SortOrder).Take(MaxNames)
+            .Select(x => new SearchHit(SearchKind.Epic, x.Item.Id, x.Item.Name, x.Item.Color, x.Snippet ?? projects[x.Item.ProjectId].Name, x.Item.DescriptionMd is not null)));
 
-        hits.AddRange(data.Tasks.Where(t => t.Kind != TaskKind.Group)
-            .Select(t => (Task: t, InTitle: Matches(t.Title, words)))
-            .Where(x => x.InTitle || (x.Task.DescriptionMd is { } md && Matches($"{x.Task.Title}\n{md}", words)))
-            .OrderBy(x => x.InTitle ? Rank(x.Task.Title, words) : 3).ThenBy(x => x.Task.CompletedAt is not null).ThenByDescending(x => x.Task.UpdatedAt).Take(MaxTasks)
-            .Select(x => new SearchHit(SearchKind.Task, x.Task.Id, x.Task.Title,
-                x.Task.ProjectId is { } id ? projects.GetValueOrDefault(id)?.Color : null,
-                x.InTitle ? Where(x.Task) : Snippet(x.Task.DescriptionMd!, words), x.Task.DescriptionMd is not null)));
+        hits.AddRange(Best(data.Tasks.Where(t => t.Kind != TaskKind.Group), t => t.Title, t => t.DescriptionMd)
+            .OrderBy(x => x.Rank).ThenBy(x => x.Item.CompletedAt is not null).ThenByDescending(x => x.Item.UpdatedAt).Take(MaxTasks)
+            .Select(x => new SearchHit(SearchKind.Task, x.Item.Id, x.Item.Title,
+                x.Item.ProjectId is { } id ? projects.GetValueOrDefault(id)?.Color : null,
+                x.Snippet ?? Where(x.Item), x.Item.DescriptionMd is not null)));
+
+        hits.AddRange(Best(data.Documents.Where(d => projects.ContainsKey(d.ProjectId)), d => d.Title, d => d.TextMd)
+            .OrderBy(x => x.Rank).ThenByDescending(x => x.Item.CreatedAt).Take(MaxDocuments)
+            .Select(x => new SearchHit(SearchKind.Document, x.Item.Id, DocumentList.TitleOf(x.Item), projects[x.Item.ProjectId].Color,
+                x.Snippet ?? projects[x.Item.ProjectId].Name)));
         return hits;
+
+        IEnumerable<(T Item, int Rank, string? Snippet)> Best<T>(IEnumerable<T> items, Func<T, string> title, Func<T, string?> text)
+        {
+            foreach (var item in items)
+            {
+                if (Matches(title(item), words)) yield return (item, Rank(title(item), words), null);
+                else if (text(item) is { } md && Markdown.WithoutImages(md) is var plain && Matches($"{title(item)}\n{plain}", words))
+                    yield return (item, 3, Snippet(plain, words));
+            }
+        }
 
         string Where(TaskItem task)
         {
@@ -73,7 +87,7 @@ public static class Search
     /// <summary>The line of the description with the first word that's in it, cut to around that word.</summary>
     private static string Snippet(string description, string[] words)
     {
-        var at = words.Select(w => IndexOf(description, w)).First(i => i >= 0);
+        var at = words.Select(w => IndexOf(description, w)).First(i => i >= 0); // there is one: the title alone didn't match
         var start = description.LastIndexOf('\n', at) + 1;
         var end = description.IndexOf('\n', at);
         if (end < 0) end = description.Length;

@@ -33,7 +33,11 @@ public sealed record SnapshotInfo(string Path, DateTimeOffset TakenAt, string Re
 /// </remarks>
 public sealed class DataStore(string dataFolder, string localRoot, Guid machineId, string machineName, TimeProvider? clock = null)
 {
-    public const int SchemaVersion = 1;
+    /// <summary>
+    /// Raise it when an older version would lose something by saving: it refuses newer files instead.
+    /// 2: documents, and images in descriptions.
+    /// </summary>
+    public const int SchemaVersion = 2;
     public const int LineageCap = 50;
     public const int KeepLatestSnapshots = 48;
     public const int KeepDailySnapshotDays = 30;
@@ -97,7 +101,7 @@ public sealed class DataStore(string dataFolder, string localRoot, Guid machineI
     {
         DataHeader? disk;
         try { disk = ReadHeader(DataPath); }
-        catch (DataFileException) { disk = null; }
+        catch (DataFileException e) when (!e.NewerVersion) { disk = null; } // never over what a newer app version wrote
         TakeSnapshot(snapshotReason);
         Write(payload, disk ?? fallbackParent ?? Loaded);
     }
@@ -285,7 +289,8 @@ public sealed class DataStore(string dataFolder, string localRoot, Guid machineI
         catch (JsonException e) { throw new DataFileException($"{Path.GetFileName(path)} can't be read: {e.Message}", e); }
         if (file is null) throw new DataFileException($"{Path.GetFileName(path)} is empty");
         CheckSchema(file.Header, path);
-        // Migrations from older schema versions go here, one explicit step per version (none yet).
+        // Migrations from older schema versions go here, one explicit step per version. 1 → 2 only
+        // added the list of documents, which is empty when it isn't in the file.
         return file;
     }
 

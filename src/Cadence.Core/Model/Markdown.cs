@@ -11,12 +11,12 @@ public enum MdBlockKind { Paragraph, Heading, Bullet, Numbered, Check, Code, Rul
 /// </summary>
 public sealed record MdBlock(MdBlockKind Kind, string Text, int Level = 0, string Marker = "", bool Checked = false, int Line = 0);
 
-/// <summary>A piece of text with its formatting; Url is set for links.</summary>
-public readonly record struct MdInline(string Text, bool Bold = false, bool Italic = false, bool Code = false, bool Strike = false, string? Url = null);
+/// <summary>A piece of text with its formatting; Url is set for links, Image (an asset's file name, with Text as its description) for images.</summary>
+public readonly record struct MdInline(string Text, bool Bold = false, bool Italic = false, bool Code = false, bool Strike = false, string? Url = null, string? Image = null);
 
 /// <summary>
-/// The Markdown subset of task descriptions: headings, lists, checkboxes, bold/italic/strikethrough, code,
-/// links and rules. Anything else shows as plain text. No tables, images, quotes or HTML.
+/// The Markdown subset of descriptions and documents: headings, lists, checkboxes, bold/italic/strikethrough, code,
+/// links, rules and images from the data folder. Anything else shows as plain text. No tables, quotes or HTML.
 /// </summary>
 public static partial class Markdown
 {
@@ -26,8 +26,9 @@ public static partial class Markdown
     [GeneratedRegex(@"^(\s*)(\d{1,4})[.)]\s+(.*)$")] private static partial Regex Numbered();
     [GeneratedRegex(@"^\s*([-*_])(?:\s*\1){2,}\s*$")] private static partial Regex Rule();
 
-    // Order matters: code first (nothing is formatted inside it), then links, then the longest emphasis markers.
+    // Order matters: code first (nothing is formatted inside it), then images and links, then the longest emphasis markers.
     [GeneratedRegex(@"`(?<code>[^`]+)`"
+        + @"|!\[(?<alt>[^\]]*)\]\((?<src>[^)\s]+)\)"
         + @"|\[(?<text>[^\]]+)\]\((?<url>[^)\s]+)\)"
         + @"|(?<auto>https?://[^\s<>]*[^\s<>.,;:!?)\]'""*_])"
         + @"|(?<!\w)(?<m>\*\*\*|___)(?=\S)(?<both>.+?)(?<=\S)\k<m>(?!\w)"
@@ -35,6 +36,9 @@ public static partial class Markdown
         + @"|~~(?=\S)(?<strike>.+?)(?<=\S)~~"
         + @"|(?<![\w*_])(?<i>[*_])(?=\S)(?<italic>.+?)(?<=\S)\k<i>(?![\w*_])")]
     private static partial Regex Inline();
+
+    [GeneratedRegex(@"!\[(?<alt>[^\]]*)\]\([^)\s]+\)")] private static partial Regex ImageReference();
+    [GeneratedRegex(@"^assets/(?<name>[\w-]+\.(?:png|jpe?g))$")] private static partial Regex Asset();
 
     public static List<MdBlock> Parse(string? text)
     {
@@ -97,6 +101,14 @@ public static partial class Markdown
             at = m.Index + m.Length;
             var g = m.Groups;
             if (g["code"].Success) yield return style with { Text = g["code"].Value, Code = true };
+            else if (g["src"].Success)
+            {
+                var (alt, source) = (g["alt"].Value, g["src"].Value);
+                // Anything but our own assets isn't loaded: it shows as a link.
+                yield return Asset().Match(source) is { Success: true } asset
+                    ? style with { Text = alt, Image = asset.Groups["name"].Value }
+                    : style with { Text = alt.Length > 0 ? alt : source, Url = source };
+            }
             else if (g["auto"].Success) yield return style with { Text = g["auto"].Value, Url = g["auto"].Value };
             else
             {
@@ -110,6 +122,23 @@ public static partial class Markdown
             }
         }
         if (at < text.Length) yield return style with { Text = text[at..] };
+    }
+
+    /// <summary>The Markdown for an image in the data folder's assets/: a relative path, so it works on every PC.</summary>
+    public static string Image(string asset, string description) =>
+        $"![{string.Concat(description.Select(ch => ch is '[' or ']' || char.IsControl(ch) ? ' ' : ch)).Trim()}](assets/{asset})";
+
+    /// <summary>The text with only the descriptions of its images, for searching: a file name is a long random number.</summary>
+    public static string WithoutImages(string text) => text.Contains("](", StringComparison.Ordinal) ? ImageReference().Replace(text, "${alt}") : text;
+
+    /// <summary>The first line with text in it, without formatting; empty if there is none.</summary>
+    public static string Preview(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        if (text.Length > 1000) text = text[..1000]; // it's for one line in a list
+        return Parse(text).Where(b => b.Kind != MdBlockKind.Rule).SelectMany(b => b.Text.Split('\n'))
+            .Select(line => string.Concat(ParseInlines(line).Where(i => i.Image is null).Select(i => i.Text)).Trim())
+            .FirstOrDefault(line => line.Length > 0, "");
     }
 
     /// <summary>Flips the <c>[ ]</c> / <c>[x]</c> of the checkbox on a source line.</summary>

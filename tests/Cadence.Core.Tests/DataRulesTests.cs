@@ -130,7 +130,7 @@ public class DataRulesTests
         Assert.Throws<InvalidOperationException>(() => DataRules.SetEpic(task, otherEpic, Now));
         Assert.Throws<InvalidOperationException>(() => DataRules.SetSprint(task, otherSprint, Now));
 
-        DataRules.SetProject(task, other, Now); // changing project clears epic and sprint
+        DataRules.SetProject(new DataPayload(), task, other, Now); // changing project clears epic and sprint
         Assert.Equal(other.Id, task.ProjectId);
         Assert.Null(task.EpicId);
         Assert.Null(task.SprintId);

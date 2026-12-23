@@ -3,7 +3,7 @@ using Cadence.Core.Storage;
 
 namespace Cadence.Core.Tests;
 
-/// <summary>A medium dataset, for measuring: 10 projects, 40 epics, 800 tasks, 3000 sessions, 30 launchers (and a week of quick items).</summary>
+/// <summary>A medium dataset, for measuring: 10 projects, 40 epics, 800 tasks, 3000 sessions, 60 documents, 30 launchers (and a week of quick items).</summary>
 public class MediumData
 {
     public static DataPayload Create(DateTimeOffset? at = null)
@@ -20,6 +20,13 @@ public class MediumData
             epics.ForEach(e => ProjectList.Add(data, e));
             var sprint = new Sprint { ProjectId = project.Id, Name = "Sprint 1", Start = today.AddDays(-5), End = today.AddDays(8), State = SprintState.Active };
             data.Sprints.Add(sprint);
+            for (var d = 0; d < 6; d++)
+            {
+                var document = DocumentList.New(project, now.AddDays(-d));
+                (document.Title, document.TextMd) = ($"Notes {p + 1}.{d + 1}", string.Join("\n\n", Enumerable.Repeat("A paragraph of notes, **with** some words in it that take up space.", 20)));
+                DocumentList.Link(document, epics[d % 4], now);
+                data.Documents.Add(document);
+            }
             for (var t = 0; t < 80; t++)
             {
                 var task = ProjectList.AddTask(data, project, epics[t % 4], $"Task {p + 1}.{t + 1} with a title of a usual length", now)!;

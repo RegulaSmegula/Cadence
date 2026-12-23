@@ -36,12 +36,13 @@ public static class ProjectList
         project.Status = status;
     }
 
-    /// <summary>Removes a project with its epics, sprints and tasks (and the timer, if it runs on one of them).</summary>
+    /// <summary>Removes a project with its epics, sprints, tasks and documents (and the timer, if it runs on one of them).</summary>
     public static void Delete(DataPayload data, Project project)
     {
         foreach (var task in Tasks(data, project.Id)) Delete(data, task);
         data.Epics.RemoveAll(e => e.ProjectId == project.Id);
         data.Sprints.RemoveAll(s => s.ProjectId == project.Id);
+        data.Documents.RemoveAll(d => d.ProjectId == project.Id);
         data.Projects.Remove(project);
     }
 
@@ -56,10 +57,11 @@ public static class ProjectList
         data.Epics.Add(epic);
     }
 
-    /// <summary>Removes an epic; its tasks stay in the project without an epic.</summary>
+    /// <summary>Removes an epic; its tasks and linked documents stay in the project without an epic.</summary>
     public static void Delete(DataPayload data, Epic epic, DateTimeOffset now)
     {
         foreach (var task in data.Tasks.Where(t => t.EpicId == epic.Id)) DataRules.SetEpic(task, null, now);
+        DocumentList.Unlink(data, epic.Id);
         data.Epics.Remove(epic);
     }
 
@@ -88,20 +90,23 @@ public static class ProjectList
     {
         title = title.Trim();
         if (title.Length == 0) return null;
-        var task = new TaskItem
-        {
-            Kind = TaskKind.Project,
-            Title = title,
-            ProjectId = project.Id,
-            Status = TaskItemStatus.Backlog,
-            SortOrder = NextTaskOrder(data, project.Id),
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
+        var task = NewTask(data, project, now);
+        task.Title = title;
         DataRules.SetEpic(task, epic, now);
         data.Tasks.Add(task);
         return task;
     }
+
+    /// <summary>A task for the project's backlog that isn't in the data yet, and has no title.</summary>
+    public static TaskItem NewTask(DataPayload data, Project project, DateTimeOffset now) => new()
+    {
+        Kind = TaskKind.Project,
+        ProjectId = project.Id,
+        Status = TaskItemStatus.Backlog,
+        SortOrder = NextTaskOrder(data, project.Id),
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
 
     /// <summary>Sets a project task's status; CompletedAt follows Done. Finishing a task stops its timer.</summary>
     public static void SetStatus(DataPayload data, TaskItem task, TaskItemStatus status, DateTimeOffset now)
@@ -114,10 +119,11 @@ public static class ProjectList
         if (status == TaskItemStatus.Done && data.Timer?.TaskId == task.Id) TaskTimer.Stop(data, now, SessionEndReason.Manual);
     }
 
-    /// <summary>Removes a project task, and the timer if it runs on it.</summary>
+    /// <summary>Removes a project task, and the timer if it runs on it. Documents linked to it stay in the project.</summary>
     public static void Delete(DataPayload data, TaskItem task)
     {
         if (data.Timer?.TaskId == task.Id) data.Timer = null;
+        DocumentList.Unlink(data, task.Id);
         data.Tasks.Remove(task);
     }
 

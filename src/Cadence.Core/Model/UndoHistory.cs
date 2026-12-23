@@ -29,6 +29,7 @@ public sealed class UndoHistory
         new Table<Epic>(d => d.Epics, e => e.Id, DataJsonContext.Default.Epic),
         new Table<Sprint>(d => d.Sprints, e => e.Id, DataJsonContext.Default.Sprint),
         new Table<TaskItem>(d => d.Tasks, e => e.Id, DataJsonContext.Default.TaskItem),
+        new Table<Document>(d => d.Documents, e => e.Id, DataJsonContext.Default.Document),
         new Table<Launcher>(d => d.Launchers, e => e.Id, DataJsonContext.Default.Launcher),
     ];
 

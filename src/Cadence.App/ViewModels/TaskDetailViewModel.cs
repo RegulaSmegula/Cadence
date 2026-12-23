@@ -172,7 +172,7 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
                 var now = DateTimeOffset.UtcNow;
                 var order = ProjectList.NextTaskOrder(_data.Data, project.Id);
                 if (convert) DataRules.ConvertToProjectTask(_task, project, now);
-                else DataRules.SetProject(_task, project, now);
+                else DataRules.SetProject(_data.Data, _task, project, now);
                 _task.SortOrder = order;
                 if (convert) Planner.Schedule(_data.Data, _task, _task.ScheduledDate, null, now); // at the end of its day in the planner
             });

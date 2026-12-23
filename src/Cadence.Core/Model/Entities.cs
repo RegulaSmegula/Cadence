@@ -111,6 +111,20 @@ public sealed class Sprint
     public DateTimeOffset? CompletedAt { get; set; }
 }
 
+/// <summary>A note in a project, in Markdown. It can be linked to one epic or one task of that project (see <see cref="DocumentList"/>).</summary>
+public sealed class Document
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid ProjectId { get; set; }
+    public Guid? EpicId { get; set; }
+    public Guid? TaskId { get; set; }
+    /// <summary>May be empty: shown as <see cref="DocumentList.Untitled"/>.</summary>
+    public string Title { get; set; } = "";
+    public string? TextMd { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
 public sealed class Launcher
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -140,6 +154,8 @@ public sealed class DataPayload
     public List<Epic> Epics { get; set; } = [];
     public List<Sprint> Sprints { get; set; } = [];
     public List<TaskItem> Tasks { get; set; } = [];
+    /// <summary>Since schema version 2.</summary>
+    public List<Document> Documents { get; set; } = [];
     public List<Launcher> Launchers { get; set; } = [];
     public SharedSettings Settings { get; set; } = new();
     /// <summary>The one running timer, if any (at most one overall, by construction).</summary>

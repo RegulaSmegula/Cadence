@@ -57,4 +57,24 @@ public class MarkdownTests
     [InlineData("not a link", null)]
     public void Only_web_and_mail_links_open(string url, string? expected) =>
         Assert.Equal(expected, Markdown.SafeLink(url)?.AbsoluteUri);
+
+    [Fact]
+    public void Images_come_from_the_assets_only()
+    {
+        Assert.Equal(
+        [
+            new MdInline("a "), new MdInline("my plan", Image: "0a1b.png"), new MdInline(" b "),
+            new MdInline("logo", Url: "https://e.org/x.png"), new MdInline(" "), new MdInline("assets/../data.json", Url: "assets/../data.json"),
+        ], Markdown.ParseInlines("a ![my plan](assets/0a1b.png) b ![logo](https://e.org/x.png) ![](assets/../data.json)"));
+        Assert.Equal([new MdInline("", Image: "0a.jpg")], Markdown.ParseInlines(Markdown.Image("0a.jpg", "")));
+        Assert.Equal("![a  b](assets/0a.jpg)", Markdown.Image("0a.jpg", "a] b"));
+        Assert.Equal("x plan y [l](https://e.org)", Markdown.WithoutImages("x ![plan](assets/0a.jpg) y [l](https://e.org)"));
+    }
+
+    [Theory]
+    [InlineData("\n![](assets/0a.png)\n## The **plan**\ntext", "The plan")]
+    [InlineData("- [ ] call\n- b", "call")]
+    [InlineData("---\n![x](assets/0a.png)", "")]
+    [InlineData(null, "")]
+    public void Preview_is_the_first_line_with_text(string? text, string expected) => Assert.Equal(expected, Markdown.Preview(text));
 }

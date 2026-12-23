@@ -48,6 +48,17 @@ public static class DataRules
         foreach (var g in data.Sprints.Where(s => s.State == SprintState.Active).GroupBy(s => s.ProjectId).Where(g => g.Count() > 1))
             errors.Add($"project {g.Key}: {g.Count()} active sprints");
 
+        foreach (var d in data.Documents)
+        {
+            var name = $"document {d.Id} '{d.Title}'";
+            if (!projects.Contains(d.ProjectId)) errors.Add($"{name}: unknown project");
+            if (d.EpicId is not null && d.TaskId is not null) errors.Add($"{name}: linked to an epic and a task");
+            if (d.EpicId is { } epicId && (!epics.TryGetValue(epicId, out var epic) || epic.ProjectId != d.ProjectId))
+                errors.Add($"{name}: epic {epicId} is not in its project");
+            if (d.TaskId is { } taskId && (!tasks.TryGetValue(taskId, out var task) || task.ProjectId != d.ProjectId))
+                errors.Add($"{name}: task {taskId} is not in its project");
+        }
+
         if (data.Timer is { } timer && (!tasks.TryGetValue(timer.TaskId, out var timed) || timed.Kind != TaskKind.Project))
             errors.Add($"timer: task {timer.TaskId} is not a project task");
         return errors;
@@ -101,8 +112,11 @@ public static class DataRules
         item.UpdatedAt = now;
     }
 
-    /// <summary>Moves a project task to another project; its epic and sprint are cleared.</summary>
-    public static void SetProject(TaskItem task, Project project, DateTimeOffset now)
+    /// <summary>
+    /// Moves a project task to another project; its epic and sprint are cleared. Documents linked to it stay in their
+    /// project, without the link.
+    /// </summary>
+    public static void SetProject(DataPayload data, TaskItem task, Project project, DateTimeOffset now)
     {
         Require(task.Kind == TaskKind.Project, "not a project task");
         if (task.ProjectId == project.Id) return;
@@ -110,6 +124,7 @@ public static class DataRules
         task.EpicId = null;
         task.SprintId = null;
         task.UpdatedAt = now;
+        DocumentList.Unlink(data, task.Id);
     }
 
     public static void SetEpic(TaskItem task, Epic? epic, DateTimeOffset now)
