@@ -58,6 +58,19 @@
                 <Setter Property="ToolTipService.ToolTip" Value="Has a description" />
             </Style>
 
+            <!-- Text that only looks like a field while it's hovered or edited (title, checklist steps). -->
+            <Style x:Key="QuietTextBoxStyle" BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <!-- A section inside an overlay: Description, Checklist, Documents. -->
+            <Style x:Key="SectionTitleStyle" BasedOn="{StaticResource BodyStrongTextBlockStyle}" TargetType="TextBlock">
+                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
             <!-- Markdown (Controls/MarkdownView). -->
             <Style x:Key="CodeBlockStyle" TargetType="Border">
                 <Setter Property="Padding" Value="12,8" />

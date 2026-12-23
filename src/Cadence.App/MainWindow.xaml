@@ -84,7 +84,7 @@
                                 AutomationProperties.Name="{x:Bind ToString(), Mode=OneTime}"
                                 ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="52" />
+                                    <ColumnDefinition Width="64" />
                                     <ColumnDefinition Width="16" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />

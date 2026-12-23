@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Controls.MarkdownEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <!-- Transparent, so an image can be dropped anywhere on it. -->
+    <Grid
+        AllowDrop="True"
+        Background="Transparent"
+        DragOver="OnDragOver"
+        Drop="OnDrop"
+        RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind Title, Mode=OneTime}" />
+            <Button
+                Grid.Column="1"
+                Padding="10,3,10,4"
+                AutomationProperties.AutomationId="AddImage"
+                AutomationProperties.Name="Add image"
+                Click="OnAddImage"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="Add an image from a file. You can also paste one, or drop it here."
+                Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsEditing), Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE8B9;" />
+                    <TextBlock Text="Image" />
+                </StackPanel>
+            </Button>
+            <Button
+                x:Name="ModeButton"
+                Grid.Column="2"
+                Padding="10,3,10,4"
+                AutomationProperties.AutomationId="DescriptionButton"
+                Click="OnModeButton"
+                Content="{x:Bind ViewModel.ButtonText, Mode=OneWay}"
+                Style="{StaticResource SubtleButtonStyle}" />
+        </Grid>
+        <TextBox
+            x:Name="Box"
+            Grid.Row="1"
+            MinHeight="180"
+            AcceptsReturn="True"
+            AutomationProperties.Name="{x:Bind BoxName, Mode=OneTime}"
+            KeyDown="OnKeyDown"
+            Paste="OnPaste"
+            PlaceholderText="Markdown: # heading, - list, - [ ] checkbox, **bold**, *italic*, `code`, [text](link). Paste or drop images."
+            Text="{x:Bind ViewModel.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsEditing), Mode=OneWay}" />
+        <!-- Scrolls only where the height is limited (a document); in a form it's as tall as its text. -->
+        <ScrollViewer
+            Grid.Row="1"
+            IsTabStop="False"
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowRendered), Mode=OneWay}">
+            <!-- Transparent, so a double-click beside the text counts too. -->
+            <Grid Background="Transparent" DoubleTapped="OnDoubleTapped">
+                <controls:MarkdownView x:Name="View" Text="{x:Bind ViewModel.Rendered, Mode=OneWay}" />
+            </Grid>
+        </ScrollViewer>
+        <Button
+            Grid.Row="1"
+            Padding="8,6"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Top"
+            HorizontalContentAlignment="Left"
+            Click="OnModeButton"
+            Content="{x:Bind Hint, Mode=OneTime}"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Style="{StaticResource SubtleButtonStyle}"
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowHint), Mode=OneWay}" />
+    </Grid>
+</UserControl>

@@ -70,6 +70,7 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
                                         VerticalAlignment="Center"
@@ -80,6 +81,18 @@
                                         ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
                                     <Button
                                         Grid.Column="1"
+                                        Width="32"
+                                        Height="28"
+                                        Margin="0,-4,-8,-4"
+                                        Padding="0"
+                                        AutomationProperties.Name="{x:Bind vm:Ui.Label('Open', Name), Mode=OneWay}"
+                                        Click="OnOpenClick"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        ToolTipService.ToolTip="Description and documents">
+                                        <FontIcon FontSize="14" Glyph="&#xE8A7;" />
+                                    </Button>
+                                    <Button
+                                        Grid.Column="2"
                                         Width="32"
                                         Height="28"
                                         Margin="0,-4,-4,-4"
@@ -99,6 +112,7 @@
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Glyph="&#xE787;" />
                                     <TextBlock Style="{x:Bind views:EpicsTab.DueStyle(DueState), Mode=OneWay}" Text="{x:Bind Due, Mode=OneWay}" />
+                                    <FontIcon Style="{StaticResource DescriptionIconStyle}" Visibility="{x:Bind vm:Ui.ShowIf(HasDescription), Mode=OneWay}" />
                                 </StackPanel>
                                 <Grid Grid.Row="2" VerticalAlignment="Bottom">
                                     <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind Count, Mode=OneWay}" />

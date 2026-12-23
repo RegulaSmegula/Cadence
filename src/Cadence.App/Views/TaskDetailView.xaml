@@ -9,17 +9,7 @@
     AutomationProperties.Name="Task">
 
     <UserControl.Resources>
-        <!-- Text that only looks like a field while it's hovered or edited (title, checklist steps). -->
-        <Style x:Key="QuietTextBoxStyle" BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
-            <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
         <controls:HoursFormat x:Key="HoursFormat" />
-        <Style x:Key="SectionTitleStyle" BasedOn="{StaticResource BodyStrongTextBlockStyle}" TargetType="TextBlock">
-            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -35,6 +25,7 @@
             FontSize="20"
             FontWeight="SemiBold"
             LostFocus="OnTitleLostFocus"
+            PlaceholderText="Title"
             Style="{StaticResource QuietTextBoxStyle}"
             Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -342,46 +333,7 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <!-- Description -->
-                <StackPanel Spacing="8">
-                    <Grid>
-                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Description" />
-                        <Button
-                            x:Name="DescriptionButton"
-                            Padding="10,3,10,4"
-                            HorizontalAlignment="Right"
-                            AutomationProperties.AutomationId="DescriptionButton"
-                            Click="OnDescriptionButton"
-                            Content="{x:Bind ViewModel.DescriptionButton, Mode=OneWay}"
-                            Style="{StaticResource SubtleButtonStyle}" />
-                    </Grid>
-                    <TextBox
-                        x:Name="DescriptionBox"
-                        MinHeight="180"
-                        AcceptsReturn="True"
-                        AutomationProperties.Name="Description"
-                        KeyDown="OnDescriptionKeyDown"
-                        PlaceholderText="Markdown: # heading, - list, - [ ] checkbox, **bold**, *italic*, `code`, [text](link)"
-                        Text="{x:Bind ViewModel.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsEditingDescription), Mode=OneWay}" />
-                    <!-- Transparent, so a double-click beside the text counts too. -->
-                    <Grid
-                        Background="Transparent"
-                        DoubleTapped="OnDescriptionDoubleTapped"
-                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowRendered), Mode=OneWay}">
-                        <controls:MarkdownView x:Name="Rendered" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
-                    </Grid>
-                    <Button
-                        Padding="8,6"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        Click="OnDescriptionButton"
-                        Content="Add a description…"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowDescriptionHint), Mode=OneWay}" />
-                </StackPanel>
+                <controls:MarkdownEditor ViewModel="{x:Bind ViewModel.Description, Mode=OneTime}" />
 
                 <!-- Checklist -->
                 <StackPanel Spacing="8">
@@ -496,6 +448,8 @@
                             Content="Add" />
                     </Grid>
                 </StackPanel>
+
+                <views:DocumentsView ViewModel="{x:Bind ViewModel.Documents, Mode=OneTime}" />
             </StackPanel>
         </ScrollViewer>
 

@@ -59,6 +59,11 @@ public sealed partial class EpicsTab : UserControl
 
     private void OnReordered(ListViewBase sender, DragItemsCompletedEventArgs args) => ViewModel.SaveEpicOrder();
 
+    private void OnOpenClick(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is EpicViewModel epic) App.Window.OpenEpicDetail(epic.Id);
+    }
+
     private void OnMoreClick(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is EpicViewModel epic) Menu(epic.Id).ShowAt((FrameworkElement)sender);
@@ -73,6 +78,7 @@ public sealed partial class EpicsTab : UserControl
     {
         Items =
         {
+            Menus.Item("Open", "\uE8A7", () => App.Window.OpenEpicDetail(id)),
             Menus.Item("Show tasks", "\uE8FD", () => _owner.ShowBacklogOf(id)),
             Menus.Item("Edit", "\uE70F", () => App.Window.EditEpic(ViewModel.Id, id)),
             new MenuFlyoutSeparator(),

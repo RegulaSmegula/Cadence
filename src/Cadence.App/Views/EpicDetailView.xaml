@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.EpicDetailView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:views="using:Cadence.Views"
+    AutomationProperties.Name="Epic">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid
+            Margin="24,16,64,12"
+            ColumnSpacing="12"
+            RowSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Rectangle
+                Grid.RowSpan="2"
+                Width="4"
+                Fill="{x:Bind Epic.Brush, Mode=OneWay}"
+                RadiusX="2"
+                RadiusY="2" />
+            <TextBlock
+                Grid.Column="1"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{x:Bind Epic.Name, Mode=OneWay}" />
+            <StackPanel
+                Grid.Row="1"
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="16">
+                <TextBlock Style="{x:Bind views:EpicsTab.DueStyle(Epic.DueState), Mode=OneWay}" Text="{x:Bind Epic.Due, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource HintTextStyle}" Text="{x:Bind Epic.Count, Mode=OneWay}" />
+                <TextBlock
+                    Style="{StaticResource HintTextStyle}"
+                    Text="{x:Bind Epic.Time, Mode=OneWay}"
+                    ToolTipService.ToolTip="Time spent / estimate" />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="24,4,24,24" Spacing="24">
+                <controls:MarkdownEditor ViewModel="{x:Bind ViewModel.Description, Mode=OneTime}" />
+                <views:DocumentsView ViewModel="{x:Bind ViewModel.Documents, Mode=OneTime}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel
+            Grid.Row="2"
+            Padding="16,8"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0"
+            Orientation="Horizontal"
+            Spacing="4">
+            <Button
+                AutomationProperties.Name="Edit epic"
+                Click="OnEdit"
+                Style="{StaticResource SubtleButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE70F;" />
+                    <TextBlock Text="Name, date and colour" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

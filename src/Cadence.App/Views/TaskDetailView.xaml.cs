@@ -13,7 +13,6 @@ public sealed partial class TaskDetailView : UserControl
     {
         ViewModel = viewModel;
         InitializeComponent();
-        Rendered.CheckToggled += viewModel.ToggleDescriptionCheck;
     }
 
     public TaskDetailViewModel ViewModel { get; }
@@ -25,7 +24,11 @@ public sealed partial class TaskDetailView : UserControl
         if (ViewModel.ProjectId is { } project) App.Window.EditEpic(project, null, ViewModel.SetEpic);
     }
 
-    private void OnDelete(object sender, RoutedEventArgs e) => TaskMenu.Delete([ViewModel.Id]);
+    private void OnDelete(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.IsNew) App.Window.Close(this); // nothing was saved yet
+        else TaskMenu.Delete([ViewModel.Id]);
+    }
 
     // ---------------------------------------------------------------- timer and time log
 
@@ -55,28 +58,6 @@ public sealed partial class TaskDetailView : UserControl
         row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.3 });
         await Task.Delay(50); // the flyout goes where the row is after scrolling
         if (row.IsLoaded) SessionEditor.Show(ViewModel.EditSession(session.Id), row, end: true);
-    }
-
-    // ---------------------------------------------------------------- description
-
-    private void OnDescriptionButton(object sender, RoutedEventArgs e) => EditDescription(!ViewModel.IsEditingDescription);
-
-    private void OnDescriptionDoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => EditDescription(true);
-
-    private void OnDescriptionKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key != VirtualKey.Escape) return;
-        EditDescription(false);
-        e.Handled = true; // the overlay stays open
-    }
-
-    private void EditDescription(bool edit)
-    {
-        ViewModel.IsEditingDescription = edit;
-        if (!edit) { DescriptionButton.Focus(FocusState.Programmatic); return; }
-        DescriptionBox.UpdateLayout(); // it was collapsed
-        DescriptionBox.Focus(FocusState.Programmatic);
-        DescriptionBox.Select(DescriptionBox.Text.Length, 0);
     }
 
     // ---------------------------------------------------------------- tags

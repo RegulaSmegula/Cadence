@@ -3,6 +3,7 @@
     x:Class="Cadence.Views.ProjectCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Cadence.ViewModels"
     PointerCanceled="OnPointerLeft"
     PointerCaptureLost="OnPointerLeft"
     PointerEntered="OnPointerEntered"
@@ -45,7 +46,7 @@
             </Grid>
         </StackPanel>
 
-        <!-- Hover details: progress under the title, dates and task count in an acrylic strip. Loaded on the first hover. -->
+        <!-- Hover details: quick add at the top left; progress, dates and task count in an acrylic strip. Loaded on the first hover. -->
         <Grid
             x:Name="Details"
             x:Load="False"
@@ -53,6 +54,36 @@
             <Grid.OpacityTransition>
                 <ScalarTransition Duration="0:0:0.15" />
             </Grid.OpacityTransition>
+            <!-- The card's right-click menu has these too, for the keyboard. -->
+            <StackPanel
+                Margin="8"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Orientation="Horizontal"
+                Spacing="4">
+                <Button
+                    Width="32"
+                    Height="32"
+                    Padding="0"
+                    AutomationProperties.Name="{x:Bind vm:Ui.Label('New task in', Card.Name), Mode=OneWay}"
+                    Click="OnNewTask"
+                    IsTabStop="False"
+                    Style="{StaticResource OnImageButtonStyle}"
+                    ToolTipService.ToolTip="New task">
+                    <FontIcon FontSize="14" Glyph="&#xE73A;" />
+                </Button>
+                <Button
+                    Width="32"
+                    Height="32"
+                    Padding="0"
+                    AutomationProperties.Name="{x:Bind vm:Ui.Label('New document in', Card.Name), Mode=OneWay}"
+                    Click="OnNewDocument"
+                    IsTabStop="False"
+                    Style="{StaticResource OnImageButtonStyle}"
+                    ToolTipService.ToolTip="New document">
+                    <FontIcon FontSize="14" Glyph="&#xE8A5;" />
+                </Button>
+            </StackPanel>
             <Grid
                 Height="36"
                 Padding="12,0"

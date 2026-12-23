@@ -12,6 +12,7 @@ public sealed partial class ProjectView : UserControl
     private BacklogTab? _backlog;
     private SprintsTab? _sprints;
     private BoardTab? _board;
+    private DocumentsView? _documents;
     private OverviewTab? _overview;
 
     internal ProjectView(ProjectViewModel viewModel)
@@ -57,7 +58,13 @@ public sealed partial class ProjectView : UserControl
             item == EpicsItem ? _epics ??= new EpicsTab(this) :
             item == BoardItem ? _board ??= new BoardTab(ViewModel.Sprints) :
             item == SprintsItem ? _sprints ??= new SprintsTab(this) :
-            _overview ??= new OverviewTab(ViewModel.Overview);
+            item == DocumentsItem ? _documents ??= new DocumentsView
+            {
+                ViewModel = ViewModel.Documents,
+                Margin = new Thickness(24, 16, 24, 16),
+                Hint = "No documents yet. Keep notes about the project here, and link them to an epic or a task.",
+            } :
+            _overview ??= new OverviewTab(ViewModel);
     }
 
     private void OnMoreClick(object sender, RoutedEventArgs e) => ProjectMenu.Create(ViewModel.Id).ShowAt(MoreButton);

@@ -81,6 +81,11 @@ public static class Ui
     /// <summary>A Narrator name that says what a button in a list is about: "Remove step Buy paint".</summary>
     public static string Label(string action, string what) => $"{action} {what}";
 
+    /// <summary><c>Created 21 Dec 2026, 9:05 · Updated …</c></summary>
+    public static string Stamps(DateTimeOffset created, DateTimeOffset updated) => $"Created {Stamp(created)} · Updated {Stamp(updated)}";
+
+    private static string Stamp(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy, H:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     public static double Opaque(bool value) => value ? 1 : 0;
 
     /// <summary>For CheckBox.IsChecked, which is nullable.</summary>

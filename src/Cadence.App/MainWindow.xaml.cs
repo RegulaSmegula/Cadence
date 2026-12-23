@@ -159,6 +159,59 @@ public sealed partial class MainWindow : Window
         _project = view;
     }
 
+    private EpicDetailView? _epicDetail;
+
+    /// <summary>Opens an epic's description and documents.</summary>
+    public void OpenEpicDetail(Guid id)
+    {
+        if (_epicDetail is { } open && open.ViewModel.Epic.Id == id && Overlays.IsOnTop(open)) return;
+        if (App.Data.Data.Epics.Find(e => e.Id == id) is not { } epic) return;
+        var viewModel = new EpicDetailViewModel(App.Data, epic);
+        var view = new EpicDetailView(viewModel);
+        viewModel.Gone += () => Overlays.Close(view);
+        Overlays.Show(view, new Windows.Foundation.Size(720, 800), OverlayKind.Page, () =>
+        {
+            viewModel.Dispose();
+            if (_epicDetail == view) _epicDetail = null;
+        });
+        _epicDetail = view;
+    }
+
+    // ---------------------------------------------------------------- documents
+
+    private DocumentView? _document;
+
+    public void OpenDocument(Guid id)
+    {
+        if (_document is { } open && open.ViewModel.Id == id && Overlays.IsOnTop(open)) return;
+        if (App.Data.Data.Documents.Find(d => d.Id == id) is { } document) ShowDocument(document, isNew: false);
+    }
+
+    /// <summary>Opens an empty document in a project, linked to one of its epics or tasks if given. It's kept once something is typed.</summary>
+    public void NewDocument(Guid projectId, Guid? epic = null, Guid? task = null)
+    {
+        if (App.Data.Data.Projects.Find(p => p.Id == projectId) is not { } project) return;
+        var document = DocumentList.New(project, DateTimeOffset.UtcNow);
+        (document.EpicId, document.TaskId) = (epic, task);
+        ShowDocument(document, isNew: true);
+    }
+
+    private void ShowDocument(Document document, bool isNew)
+    {
+        var viewModel = new DocumentViewModel(App.Data, document, isNew);
+        var view = new DocumentView(viewModel);
+        viewModel.Gone += () => Overlays.Close(view);
+        Overlays.Show(view, new Windows.Foundation.Size(1000, 1000), OverlayKind.Page, () =>
+        {
+            viewModel.Dispose();
+            if (_document == view) _document = null;
+        });
+        _document = view;
+    }
+
+    /// <summary>Closes the overlay with this content.</summary>
+    internal void Close(UIElement content) => Overlays.Close(content);
+
     /// <summary>Opens the form for an epic (null: a new one); <paramref name="saved"/> gets it when it's saved.</summary>
     public void EditEpic(Guid projectId, Guid? id, Action<Epic>? saved = null)
     {
@@ -208,8 +261,20 @@ public sealed partial class MainWindow : Window
             if (session is { } shown) open.EditSession(shown);
             return;
         }
-        if (App.Data.Data.Tasks.Find(t => t.Id == id && t.Kind != TaskKind.Group) is not { } task) return;
-        var viewModel = new TaskDetailViewModel(App.Data, Timer, task);
+        if (App.Data.Data.Tasks.Find(t => t.Id == id && t.Kind != TaskKind.Group) is { } task) ShowTask(task, session, isNew: false);
+    }
+
+    /// <summary>Opens an empty task for a project's backlog. It's kept once something is filled in.</summary>
+    public void NewTask(Guid projectId)
+    {
+        if (App.Data.Data.Projects.Find(p => p.Id == projectId) is { } project)
+            ShowTask(ProjectList.NewTask(App.Data.Data, project, DateTimeOffset.UtcNow), null, isNew: true);
+    }
+
+    private void ShowTask(TaskItem task, Guid? session, bool isNew)
+    {
+        var id = task.Id;
+        var viewModel = new TaskDetailViewModel(App.Data, Timer, task, isNew);
         var view = new TaskDetailView(viewModel);
         viewModel.Gone += () => Overlays.Close(view);
         viewModel.Converted += () =>
@@ -284,6 +349,7 @@ public sealed partial class MainWindow : Window
             case SearchKind.Project: OpenProject(hit.Id); break;
             case SearchKind.Epic: OpenEpic(hit.Id); break;
             case SearchKind.Task: OpenTask(hit.Id); break;
+            case SearchKind.Document: OpenDocument(hit.Id); break;
         }
     }
 

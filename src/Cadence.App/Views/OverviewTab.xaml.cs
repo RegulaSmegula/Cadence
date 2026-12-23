@@ -4,12 +4,12 @@ using Cadence.ViewModels;
 
 namespace Cadence.Views;
 
-/// <summary>The Overview tab of a project: two cards, side by side where there's room.</summary>
+/// <summary>The Overview tab of a project: the description, and two cards with its time, side by side where there's room.</summary>
 public sealed partial class OverviewTab : UserControl
 {
-    internal OverviewTab(OverviewViewModel viewModel)
+    internal OverviewTab(ProjectViewModel project)
     {
-        ViewModel = viewModel;
+        Project = project;
         InitializeComponent();
         SizeChanged += (_, e) =>
         {
@@ -21,7 +21,9 @@ public sealed partial class OverviewTab : UserControl
         };
     }
 
-    public OverviewViewModel ViewModel { get; }
+    public ProjectViewModel Project { get; }
+
+    public OverviewViewModel ViewModel => Project.Overview;
 
     /// <summary>Red when more was spent than estimated.</summary>
     public static Style HoursStyle(bool over) => (Style)Application.Current.Resources[over ? "OverdueTextStyle" : "BodyTextBlockStyle"];

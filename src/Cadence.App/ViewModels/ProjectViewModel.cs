@@ -21,6 +21,7 @@ public sealed partial class EpicViewModel(Guid id) : ObservableObject
     public string Percent { get; private set; } = "";
     public string Count { get; private set; } = "";
     public string Time { get; private set; } = "";
+    public bool HasDescription { get; private set; }
 
     internal void Update(DataPayload data, Epic epic, DateOnly today)
     {
@@ -33,10 +34,11 @@ public sealed partial class EpicViewModel(Guid id) : ObservableObject
         Percent = totals.Progress.ToString("0%", CultureInfo.InvariantCulture);
         Count = totals.Total == 0 ? "No tasks" : $"{totals.Done} of {totals.Total} done";
         Time = totals.TimeText;
+        HasDescription = epic.DescriptionMd is not null;
         OnPropertyChanged(string.Empty);
     }
 
-    public override string ToString() => $"{Name}, {Due}{(DueState == DueState.Overdue ? ", overdue" : "")}, {Count}";
+    public override string ToString() => $"{Name}, {Due}{(DueState == DueState.Overdue ? ", overdue" : "")}, {Count}{(HasDescription ? ", has a description" : "")}";
 }
 
 /// <summary>A choice in an epic, project or sprint ComboBox. Id is null for "none" or "all".</summary>
@@ -121,6 +123,13 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
         _data = data;
         Id = id;
         Sprints = new SprintsViewModel(data, timer, id);
+        Description = new(Find()?.DescriptionMd, (text, typing) =>
+        {
+            if (Find() is not { } project) return;
+            project.DescriptionMd = text;
+            data.MarkChanged(mergeKey: typing ? $"description {id}" : null);
+        });
+        Documents = new(data, d => d.ProjectId == id, () => App.Window.NewDocument(id), showLinks: true);
         data.Changed += Refresh;
         Refresh();
     }
@@ -148,6 +157,10 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
     public string Time { get; private set; } = "";
     public string DoneText { get; private set; } = "";
     public double Progress { get; private set; }
+
+    public MarkdownEditViewModel Description { get; }
+
+    public DocumentsViewModel Documents { get; }
 
     public SprintsViewModel Sprints { get; }
 
@@ -284,6 +297,8 @@ public sealed partial class ProjectViewModel : ObservableObject, IDisposable
         UpdateChoices(epics);
         UpdateBacklog(data, epics);
         Sprints.Refresh();
+        Description.Refresh(project.DescriptionMd);
+        Documents.Refresh();
         _overview?.Refresh();
     }
 

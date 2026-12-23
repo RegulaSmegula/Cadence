@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.DocumentsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <!-- In a detail the list is as tall as its rows; where the height is limited it scrolls. -->
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid>
+            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Documents" />
+            <Button
+                Padding="10,3,10,4"
+                HorizontalAlignment="Right"
+                AutomationProperties.Name="New document"
+                Command="{x:Bind ViewModel.NewCommand, Mode=OneWay}"
+                Style="{StaticResource SubtleButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="12" Glyph="&#xE710;" />
+                    <TextBlock Text="New document" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <TextBlock
+            Grid.Row="1"
+            Style="{StaticResource HintTextStyle}"
+            Text="{x:Bind Hint, Mode=OneTime}"
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsEmpty), Mode=OneWay}" />
+        <ListView
+            x:Name="List"
+            Grid.Row="1"
+            Margin="-12,0"
+            VerticalAlignment="Top"
+            AutomationProperties.Name="Documents"
+            ContextRequested="OnContextRequested"
+            IsItemClickEnabled="True"
+            ItemClick="OnClick"
+            ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+            KeyDown="OnListKeyDown"
+            SelectionMode="None">
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="Padding" Value="12,8" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:DocumentRow">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            Margin="0,2,0,0"
+                            VerticalAlignment="Top"
+                            FontSize="16"
+                            Glyph="&#xE8A5;"
+                            Style="{StaticResource SecondaryIconStyle}" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                                Text="{x:Bind Preview, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Visibility="{x:Bind vm:Ui.ShowIfText(Preview), Mode=OneWay}" />
+                            <StackPanel
+                                Margin="0,4,0,0"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                Visibility="{x:Bind vm:Ui.ShowIfText(Link), Mode=OneWay}">
+                                <FontIcon
+                                    FontSize="12"
+                                    Foreground="{x:Bind LinkBrush, Mode=OneWay}"
+                                    Glyph="&#xE71B;" />
+                                <TextBlock
+                                    MaxWidth="480"
+                                    Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                                    Text="{x:Bind Link, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="2"
+                            Margin="0,2,0,0"
+                            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                            Text="{x:Bind Created, Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind Tip, Mode=OneWay}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

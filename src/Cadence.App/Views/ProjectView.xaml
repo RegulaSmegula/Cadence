@@ -109,6 +109,7 @@
             <SelectorBarItem x:Name="BacklogItem" Text="Backlog" />
             <SelectorBarItem x:Name="EpicsItem" Text="Epics" />
             <SelectorBarItem x:Name="SprintsItem" Text="Sprints" />
+            <SelectorBarItem x:Name="DocumentsItem" Text="Documents" />
             <SelectorBarItem x:Name="OverviewItem" Text="Overview" />
         </SelectorBar>
 

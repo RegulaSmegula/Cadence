@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cadence.Core.Model;
@@ -63,19 +62,24 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
     private TaskItem _task;
     private bool _wasProject;
     private string _title = "";
-    private string _description = "";
 
-    internal TaskDetailViewModel(DataService data, TimerViewModel timer, TaskItem task)
+    internal TaskDetailViewModel(DataService data, TimerViewModel timer, TaskItem task, bool isNew = false)
     {
         _data = data;
         _timer = timer;
         _task = task;
+        IsNew = isNew;
         _wasProject = IsProject;
+        Description = new(task.DescriptionMd, (text, typing) => Change(() => _task.DescriptionMd = text, typing ? $"description {Id}" : null));
+        Documents = new(data, d => d.TaskId == Id, () =>
+        {
+            AddNew();
+            if (_task.ProjectId is { } project) App.Window.NewDocument(project, task: Id);
+        });
         Load();
         data.Changed += Refresh;
         timer.Ticked += OnTick;
         Refresh();
-        IsEditingDescription = false;
     }
 
     public void Dispose()
@@ -85,6 +89,15 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
     }
 
     internal Guid Id => _task.Id;
+
+    /// <summary>It isn't in the data yet: the first edit adds it, so closing it untouched leaves nothing behind.</summary>
+    internal bool IsNew { get; private set; }
+
+    /// <summary>Adds a new task without an edit: something is about to refer to it.</summary>
+    private void AddNew()
+    {
+        if (IsNew) Change(() => { });
+    }
 
     /// <summary>The task was deleted, or other data without it was loaded.</summary>
     public event Action? Gone;
@@ -98,6 +111,12 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
     /// <summary>Applies an edit to the task. Edits in a row with the same <paramref name="mergeKey"/> (typing) are one step for undo.</summary>
     internal void Change(Action change, string? mergeKey = null)
     {
+        if (IsNew)
+        {
+            IsNew = false;
+            if (_task.Title.Length == 0) _task.Title = "New task"; // until a title is typed
+            _data.Data.Tasks.Add(_task);
+        }
         change();
         _task.UpdatedAt = DateTimeOffset.UtcNow;
         _data.MarkChanged(mergeKey: mergeKey); // raises Changed, which refreshes this
@@ -123,30 +142,10 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Title));
     }
 
-    public string Description
-    {
-        get => _description;
-        set => SetDescription(value, $"description {Id}");
-    }
+    public MarkdownEditViewModel Description { get; }
 
-    private void SetDescription(string value, string? mergeKey)
-    {
-        if (value == _description) return;
-        _description = value;
-        Change(() => _task.DescriptionMd = string.IsNullOrWhiteSpace(value) ? null : value.ReplaceLineEndings("\n"), mergeKey);
-    }
-
-    public bool HasDescription => !string.IsNullOrWhiteSpace(_description);
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DescriptionButton), nameof(ShowRendered), nameof(ShowDescriptionHint))]
-    public partial bool IsEditingDescription { get; set; }
-
-    public string DescriptionButton => IsEditingDescription ? "Done" : "Edit";
-    public bool ShowRendered => !IsEditingDescription && HasDescription;
-    public bool ShowDescriptionHint => !IsEditingDescription && !HasDescription;
-
-    internal void ToggleDescriptionCheck(int line) => SetDescription(Markdown.ToggleCheck(_description, line), null);
+    /// <summary>The documents linked to this task.</summary>
+    public DocumentsViewModel Documents { get; }
 
     // ---------------------------------------------------------------- choices
 
@@ -280,7 +279,11 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
     public string TimerGlyph => IsRunning ? "\uE73B" : "\uE768";
 
     [RelayCommand]
-    private void ToggleTimer() => _timer.Toggle(Id);
+    private void ToggleTimer()
+    {
+        AddNew();
+        _timer.Toggle(Id);
+    }
 
     private void OnTick()
     {
@@ -383,15 +386,12 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
 
     // ---------------------------------------------------------------- refresh
 
-    public string Stamps => $"Created {Stamp(_task.CreatedAt)} · Updated {Stamp(_task.UpdatedAt)}";
-
-    private static string Stamp(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy, H:mm", CultureInfo.InvariantCulture);
+    public string Stamps => Ui.Stamps(_task.CreatedAt, _task.UpdatedAt);
 
     /// <summary>Everything that is edited in place, from a task object that is new here.</summary>
     private void Load()
     {
         _title = _task.Title;
-        _description = _task.DescriptionMd ?? "";
         Tags.Clear();
         foreach (var tag in _task.Tags) Tags.Add(tag);
         Checklist.Clear();
@@ -403,7 +403,8 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         var data = _data.Data;
-        if (data.Tasks.Find(t => t.Id == Id) is not { } task) { Gone?.Invoke(); return; }
+        var task = IsNew && data.Projects.Exists(p => p.Id == _task.ProjectId) ? _task : data.Tasks.Find(t => t.Id == Id);
+        if (task is null) { Gone?.Invoke(); return; }
         if (task != _task)
         {
             _task = task; // reloaded from disk
@@ -430,6 +431,8 @@ public sealed partial class TaskDetailViewModel : ObservableObject, IDisposable
             Sessions.Clear();
             foreach (var session in sessions) Sessions.Add(session);
         }
+        Description.Refresh(_task.DescriptionMd);
+        Documents.Refresh();
         OnPropertyChanged(string.Empty);
     }
 }

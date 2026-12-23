@@ -7,7 +7,7 @@ using Cadence.ViewModels;
 
 namespace Cadence.Views;
 
-/// <summary>A project card: image, title and, on hover, its details.</summary>
+/// <summary>A project card: image, title and, on hover, its details and quick add.</summary>
 public sealed partial class ProjectCard : UserControl
 {
     private ProjectCardViewModel? _card;
@@ -39,6 +39,16 @@ public sealed partial class ProjectCard : UserControl
     {
         if (Details is not null) Details.Opacity = 0;
         Root.Scale = Vector3.One;
+    }
+
+    private void OnNewTask(object sender, RoutedEventArgs e)
+    {
+        if (Card is { } card) App.Window.NewTask(card.Id);
+    }
+
+    private void OnNewDocument(object sender, RoutedEventArgs e)
+    {
+        if (Card is { } card) App.Window.NewDocument(card.Id);
     }
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e) => Root.Scale = new Vector3(0.98f, 0.98f, 1);

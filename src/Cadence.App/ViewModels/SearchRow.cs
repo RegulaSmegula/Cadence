@@ -10,9 +10,9 @@ public sealed partial class SearchRow(SearchHit? hit, string heading)
     public string Heading { get; } = heading;
     public string Title => Hit?.Title ?? "No results";
     public string Detail => Hit?.Detail ?? "";
-    public string Glyph => Hit?.Kind switch { SearchKind.Project => "\uE8B7", SearchKind.Epic => "\uE8EC", SearchKind.Task => "\uE73A", _ => "" };
+    public string Glyph => Hit?.Kind switch { SearchKind.Project => "\uE8B7", SearchKind.Epic => "\uE8EC", SearchKind.Task => "\uE73A", SearchKind.Document => "\uE8A5", _ => "" };
     public bool HasDescription => Hit is { HasDescription: true };
-    /// <summary>The colour of the project or epic; none for a quick item.</summary>
+    /// <summary>The colour of the project or epic (a task or document: its project's); none for a quick item.</summary>
     public SolidColorBrush? Brush { get; } = hit?.Color is { } color ? Ui.Brush(color) : null;
 
     internal static List<SearchRow> Find(DataPayload data, string text)
