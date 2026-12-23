@@ -7,3 +7,6 @@ GetObject
 BITMAP
 DeleteObject
 MessageBox
+SetCurrentProcessExplicitAppUserModelID
+AllowSetForegroundWindow
+ASFW_ANY

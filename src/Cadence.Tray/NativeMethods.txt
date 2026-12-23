@@ -36,3 +36,4 @@ RegisterSuspendResumeNotification
 WM_POWERBROADCAST
 WM_ENDSESSION
 PBT_APMSUSPEND
+SetCurrentProcessExplicitAppUserModelID

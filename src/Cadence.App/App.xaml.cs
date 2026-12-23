@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Cadence.Core;
 using Cadence.Core.Ipc;
@@ -27,6 +28,9 @@ public partial class App : Application
     public App()
     {
         Log.Init("app");
+        // Before there is a window: it belongs to the Start menu shortcut with the same ID (installer/Cadence.iss), so
+        // it shares that one's icon on the taskbar, and pinning it pins the shortcut, which starts the Tray.
+        PInvoke.SetCurrentProcessExplicitAppUserModelID(AppPaths.AppUserModelId);
         InitializeComponent();
         UnhandledException += (_, e) => Log.Error("unhandled exception", e.Exception);
     }
@@ -45,6 +49,23 @@ public partial class App : Application
             if (PInvoke.MessageBox(default, problem, AppPaths.DisplayName,
                     MESSAGEBOX_STYLE.MB_RETRYCANCEL | MESSAGEBOX_STYLE.MB_ICONWARNING | MESSAGEBOX_STYLE.MB_SETFOREGROUND) != MESSAGEBOX_RESULT.IDRETRY)
                 Environment.Exit(1);
+        if (!standalone)
+        {
+            StartTray();
+            if (Exists(AppPaths.AppMutex))
+            {
+                // Started by hand while a dashboard is open: two would both write the data. Show that one.
+                PInvoke.AllowSetForegroundWindow(PInvoke.ASFW_ANY);
+                var sent = Task.Run(async () =>
+                {
+                    using var tray = await IpcChannel.ConnectAsync(5000);
+                    if (tray is not null) await tray.SendAsync(new OpenDashboard());
+                    return tray is not null;
+                }).GetAwaiter().GetResult();
+                Log.Info($"a dashboard is open already; {(sent ? "asked the tray to show it" : "tray not reachable")}");
+                Environment.Exit(0);
+            }
+        }
         Data = new DataService(MachineState.Load(AppPaths.MachineState));
         Window = new MainWindow(new MainViewModel(Data));
         Window.Closed += (_, _) => OnClosed();
@@ -67,6 +88,25 @@ public partial class App : Application
         _ = StartAsync(standalone);
     }
 
+    /// <summary>Normally the Tray started us. If this exe was started itself, the Tray still has to: it does the reminders.</summary>
+    private static void StartTray()
+    {
+        if (Exists(AppPaths.TrayMutex)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Cadence.Tray.exe"), "--background") { WorkingDirectory = AppContext.BaseDirectory })?.Dispose();
+            Log.Info("started the tray");
+        }
+        catch (System.ComponentModel.Win32Exception e) { Log.Error("couldn't start the tray", e); }
+    }
+
+    private static bool Exists(string mutex)
+    {
+        if (!Mutex.TryOpenExisting(mutex, out var open)) return false;
+        open.Dispose();
+        return true;
+    }
+
     /// <summary>
     /// Becomes the data writer (AcquireWriter → WriterGranted; standalone: always the writer),
     /// then loads the data.
@@ -76,8 +116,10 @@ public partial class App : Application
         if (standalone) Log.Info("standalone");
         else
         {
+            var tray = await IpcChannel.ConnectAsync(5000); // it may only just have been started
+            // After that: a Tray that starts now has to see that no dashboard was there, or it takes a timer left over
+            // from a crash for a running one.
             _alive = new Mutex(false, AppPaths.AppMutex);
-            var tray = await IpcChannel.ConnectAsync(2000);
             _ = ServeTrayAsync(tray);
             if (tray is null) Log.Info("tray not reachable; running without it for now");
             else if (await Task.WhenAny(_writerGranted.Task, Task.Delay(5000)) != _writerGranted.Task)

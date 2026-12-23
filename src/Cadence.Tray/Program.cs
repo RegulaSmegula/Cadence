@@ -46,6 +46,7 @@ internal static class Program
         }
 
         Log.Info($"start pid {Environment.ProcessId}, {AppContext.BaseDirectory} [{string.Join(' ', args)}]");
+        PInvoke.SetCurrentProcessExplicitAppUserModelID(AppPaths.AppUserModelId); // as the dashboard, for the message box below
         while (OldData.TakeOver() is { } problem)
             if (PInvoke.MessageBox(HWND.Null, problem, AppPaths.DisplayName,
                     MESSAGEBOX_STYLE.MB_RETRYCANCEL | MESSAGEBOX_STYLE.MB_ICONWARNING | MESSAGEBOX_STYLE.MB_SETFOREGROUND) != MESSAGEBOX_RESULT.IDRETRY) return 1;
