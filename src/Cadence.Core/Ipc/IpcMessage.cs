@@ -14,8 +14,7 @@ namespace Cadence.Core.Ipc;
 [JsonDerivedType(typeof(TimerState), "timerState")]
 [JsonDerivedType(typeof(TimerCommand), "timerCommand")]
 [JsonDerivedType(typeof(OpenTask), "openTask")]
-[JsonDerivedType(typeof(SetStartup), "setStartup")]
-[JsonDerivedType(typeof(StartupInfo), "startupInfo")]
+[JsonDerivedType(typeof(ExitTray), "exitTray")]
 public abstract record IpcMessage;
 
 /// <summary>First message each side sends. Process is "tray" or "app".</summary>
@@ -89,13 +88,10 @@ public sealed record TimerCommand(TimerCommandKind Kind, Guid TaskId, DateTimeOf
 public sealed record OpenTask(Guid TaskId, bool Time) : IpcMessage;
 
 /// <summary>
-/// App→Tray, from Settings: turn "Start with Windows" on or off, or only ask (null). Windows shows a startup task only
-/// to its own app in the package, which is the Tray.
+/// Second Tray instance→Tray, for the installer: close the dashboard and exit. With KeepTimer (an update) a running
+/// timer goes on in the next Tray, if that starts soon.
 /// </summary>
-public sealed record SetStartup(bool? On) : IpcMessage;
-
-/// <summary>Tray→App, the answer: a Windows.ApplicationModel.StartupTaskState, or null if Windows gave none.</summary>
-public sealed record StartupInfo(int? State) : IpcMessage;
+public sealed record ExitTray(bool KeepTimer) : IpcMessage;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(IpcMessage))]

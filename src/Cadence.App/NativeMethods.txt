@@ -6,3 +6,4 @@ GetDIBits
 GetObject
 BITMAP
 DeleteObject
+MessageBox

@@ -7,6 +7,8 @@ using Cadence.Core.Storage;
 using Cadence.Services;
 using Cadence.ViewModels;
 using Cadence.Views;
+using Windows.Win32;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Cadence;
 
@@ -38,6 +40,11 @@ public partial class App : Application
         // Dev/screenshot switch (like --theme): --today yyyy-MM-dd.
         if (Option(commandLine, "--today") is { } day && DateOnly.TryParseExact(day, "yyyy-MM-dd", out var today))
             DashboardViewModel.TodayOverride = today;
+        // Normally the Tray did this before it started us.
+        while (OldData.TakeOver() is { } problem)
+            if (PInvoke.MessageBox(default, problem, AppPaths.DisplayName,
+                    MESSAGEBOX_STYLE.MB_RETRYCANCEL | MESSAGEBOX_STYLE.MB_ICONWARNING | MESSAGEBOX_STYLE.MB_SETFOREGROUND) != MESSAGEBOX_RESULT.IDRETRY)
+                Environment.Exit(1);
         Data = new DataService(MachineState.Load(AppPaths.MachineState));
         Window = new MainWindow(new MainViewModel(Data));
         Window.Closed += (_, _) => OnClosed();
@@ -118,17 +125,6 @@ public partial class App : Application
             do await Task.Delay(3000);
             while ((tray = await IpcChannel.ConnectAsync(500)) is null);
         }
-    }
-
-    /// <summary>The Tray's answer to <see cref="AskStartup"/>.</summary>
-    internal static event Action<StartupInfo>? StartupReceived;
-
-    /// <summary>Reads "Start with Windows" (null) or sets it, through the Tray. False: the Tray isn't running.</summary>
-    internal static bool AskStartup(bool? on)
-    {
-        if (_tray is null) return false;
-        _ = SendAsync(new SetStartup(on));
-        return true;
     }
 
     private static async Task SendAsync(IpcMessage message)
@@ -266,9 +262,6 @@ public partial class App : Application
             {
                 case Hello hello:
                     Log.Info($"hello from tray pid {hello.Pid}");
-                    break;
-                case StartupInfo startup:
-                    StartupReceived?.Invoke(startup);
                     break;
                 case WriterGranted granted:
                     Log.Info($"writer: granted by tray at rev {granted.Revision?.ToString() ?? "-"}");

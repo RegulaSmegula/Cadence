@@ -1,4 +1,4 @@
-// Draws the Cadence icon and writes every image the app needs (AppIcon.ico, TrayRunning.ico, the package's PNGs, the README logos).
+// Draws the Cadence icon and writes every image the app needs (AppIcon.ico, TrayRunning.ico, the reminder's icon, the installer's pictures, the README logos).
 // Run from the repo root: node tools/icon/make-icon.mjs <App Assets folder>. Uses Edge (part of Windows) to rasterise the SVG.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -60,14 +60,15 @@ const icoSizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 const traySizes = [16, 20, 24, 32, 40, 48];
 for (const s of icoSizes) add(`ico${s}`, draw('dark', s), s);
 for (const s of traySizes) add(`tray${s}`, small('dark', true), s);
-add('Square44x44Logo.scale-200.png', large('dark'), 88);
-add('Square44x44Logo.targetsize-24_altform-unplated.png', small('dark'), 24);
-add('Square44x44Logo.targetsize-48_altform-lightunplated.png', large('light'), 48);
-add('StoreLogo.png', large('dark'), 50);
-add('LockScreenLogo.scale-200.png', large('dark'), 48);
-add('Square150x150Logo.scale-200.png', large('dark'), 300, 300, 150);
-add('Wide310x150Logo.scale-200.png', large('dark'), 620, 300, 150);
-add('SplashScreen.scale-200.png', large('dark'), 1240, 600, 256);
+add('Notification.png', large('dark'), 96);
+// The installer: a small icon for the top right corner, and the panel beside the first and last page.
+const installer = {};
+for (const name of Object.keys(themes)) {
+  const [from, to] = name === 'dark' ? ['#2b2d33', '#17181b'] : ['#f3f8fc', '#dbe6f2'];
+  add(installer[`small-${name}.png`] = `small-${name}`, large(name), 159);
+  add(installer[`side-${name}.png`] = `side-${name}`, large(name), 534, 1022, 300);
+  jobs[`side-${name}`].back = [from, to];
+}
 
 const work = mkdtempSync(join(tmpdir(), 'cadence-icon-'));
 const page = join(work, 'page.html');
@@ -79,7 +80,9 @@ const jobs = ${JSON.stringify(jobs)};
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(j.svg.replace('<svg ', '<svg width="' + j.icon + '" height="' + j.icon + '" '));
     await img.decode();
     const c = document.createElement('canvas'); c.width = j.w; c.height = j.h;
-    c.getContext('2d').drawImage(img, (j.w - j.icon) / 2, (j.h - j.icon) / 2, j.icon, j.icon);
+    const g = c.getContext('2d');
+    if (j.back) { const f = g.createLinearGradient(0, 0, 0, j.h); f.addColorStop(0, j.back[0]); f.addColorStop(1, j.back[1]); g.fillStyle = f; g.fillRect(0, 0, j.w, j.h); }
+    g.drawImage(img, (j.w - j.icon) / 2, (j.h - j.icon) / 2, j.icon, j.icon);
     done[key] = c.toDataURL('image/png').split(',')[1];
   }
   document.getElementById('out').textContent = JSON.stringify(done);
@@ -109,5 +112,6 @@ const assets = process.argv[2] ?? 'src/Cadence.App/Assets';
 for (const key of Object.keys(jobs).filter((k) => k.endsWith('.png'))) writeFileSync(join(assets, key), png[key]);
 writeFileSync(join(assets, 'AppIcon.ico'), ico('ico', icoSizes));
 writeFileSync(join(assets, 'TrayRunning.ico'), ico('tray', traySizes));
+for (const [file, key] of Object.entries(installer)) writeFileSync(join('installer', file), png[key]);
 mkdirSync('docs/images', { recursive: true });
 for (const name of Object.keys(themes)) writeFileSync(`docs/images/logo-${name}.svg`, large(name));

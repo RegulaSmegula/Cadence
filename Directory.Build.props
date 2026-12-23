@@ -1,5 +1,12 @@
 <Project>
   <PropertyGroup>
+    <Version>0.12.0</Version>
+    <!-- What Windows shows for both executables, e.g. in Task Manager and in Settings → Apps → Startup. -->
+    <Product>Cadence</Product>
+    <AssemblyTitle>Cadence</AssemblyTitle>
+    <Authors>Storm A. Zaal</Authors>
+    <Copyright>© 2026 Storm A. Zaal</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -10,8 +17,10 @@
     <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
-  <!-- Dev identity and dev data paths: Debug, or a Release build published with -p:DevIdentity=true (to test AOT Release without touching the installed package). -->
+  <!-- Dev identity and dev data paths: Debug, or a Release build with -p:DevIdentity=true (to test AOT Release and the installer without touching an installed Cadence). -->
   <PropertyGroup Condition="'$(Configuration)' == 'Debug' or '$(DevIdentity)' == 'true'">
     <DefineConstants>$(DefineConstants);DEV_IDENTITY</DefineConstants>
+    <Product>Cadence (Dev)</Product>
+    <AssemblyTitle>Cadence (Dev)</AssemblyTitle>
   </PropertyGroup>
 </Project>

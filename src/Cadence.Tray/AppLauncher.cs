@@ -1,33 +1,20 @@
 using System.Diagnostics;
+using Cadence.Core;
 using Cadence.Core.Logging;
-using Windows.Win32;
-using Windows.Win32.System.Com;
-using Windows.Win32.UI.Shell;
 
 namespace Cadence.Tray;
 
-/// <summary>Starts the dashboard process: by AUMID when packaged, by exe path otherwise.</summary>
-internal static unsafe class AppLauncher
+/// <summary>Starts the dashboard process, which is next to this one.</summary>
+internal static class AppLauncher
 {
-    private static readonly Guid ClsidApplicationActivationManager = new("45BA127D-10A8-46EA-8AB7-56EA9078943C");
+    private const string AppName = "Cadence.App";
+    private static string PathOf(string name) => Path.Combine(AppContext.BaseDirectory, name + ".exe");
 
-    public static string? FamilyName { get; } = GetFamilyName();
-
-    public static void Launch(string args = "")
+    public static void Launch()
     {
         try
         {
-            if (FamilyName is null)
-            {
-                Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Cadence.App.exe"), args));
-            }
-            else
-            {
-                PInvoke.CoCreateInstance(ClsidApplicationActivationManager, null, CLSCTX.CLSCTX_LOCAL_SERVER,
-                    out IApplicationActivationManager* manager).ThrowOnFailure();
-                try { manager->ActivateApplication($"{FamilyName}!App", args, ACTIVATEOPTIONS.AO_NONE, out _); }
-                finally { manager->Release(); }
-            }
+            Process.Start(new ProcessStartInfo(PathOf(AppName)) { WorkingDirectory = AppContext.BaseDirectory })?.Dispose();
             Log.Info("launched app");
         }
         catch (Exception e)
@@ -36,11 +23,29 @@ internal static unsafe class AppLauncher
         }
     }
 
-    private static string? GetFamilyName()
+    /// <summary>
+    /// For the installer: returns once nothing runs from this folder any more, so its files can be replaced. What
+    /// doesn't listen within the time is ended; by then a timer's stop is safe in tray-state.json.
+    /// </summary>
+    public static void WaitForExit(TimeSpan patience)
     {
-        const int capacity = 256;
-        var buffer = stackalloc char[capacity];
-        uint length = capacity;
-        return PInvoke.GetCurrentPackageFamilyName(&length, buffer) == 0 ? new string(buffer, 0, (int)length - 1) : null;
+        var until = DateTime.UtcNow + patience;
+        foreach (var name in new[] { "Cadence.Tray", AppName })
+        foreach (var process in Process.GetProcessesByName(name))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (process.Id == Environment.ProcessId || !PathOf(name).Equals(process.MainModule?.FileName, StringComparison.OrdinalIgnoreCase)) continue;
+                    process.CloseMainWindow(); // a dashboard without a Tray; for one that is closing already it changes nothing
+                    if (process.WaitForExit(TimeSpan.FromTicks(Math.Max(0, (until - DateTime.UtcNow).Ticks)))) continue;
+                    Log.Error($"{name} pid {process.Id} didn't close; ending it");
+                    process.Kill();
+                    process.WaitForExit(5000);
+                }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } // it's gone
+            }
+        }
     }
 }

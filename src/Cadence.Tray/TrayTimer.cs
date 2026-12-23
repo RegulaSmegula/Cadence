@@ -28,6 +28,10 @@ internal static class TrayTimer
     /// drive that isn't there yet).
     /// </summary>
     private static bool _starting;
+    /// <summary>The previous Tray exited for an update a moment ago: its timer isn't a leftover, it goes on.</summary>
+    private static bool _goesOn;
+    /// <summary>This Tray exits for an update.</summary>
+    private static bool _keep;
     private static DateTimeOffset? _aliveBefore;
     private static DateTimeOffset _lastLook;
     private static long? _revision;
@@ -47,6 +51,7 @@ internal static class TrayTimer
         _stop = before?.PendingStop;
         _aliveBefore = before?.LastAliveAt;
         _starting = !appRunning;
+        _goesOn = before is { KeepTimer: true } && DateTimeOffset.UtcNow - before.LastAliveAt < MaxGap;
         if (!appRunning) Reload();
         _heartbeat = new System.Threading.Timer(_ => TrayHost.Post(OnHeartbeat), null, TimeSpan.Zero, TimeSpan.FromMinutes(5));
     }
@@ -69,6 +74,13 @@ internal static class TrayTimer
     public static void StopMine(SessionEndReason reason)
     {
         if (IsMine) Stop(DateTimeOffset.UtcNow, reason);
+    }
+
+    /// <summary>The next Tray, started by the installer, goes on with the timer. Longer than <see cref="MaxGap"/> without one ends it now.</summary>
+    public static void KeepForNextTray()
+    {
+        _keep = true;
+        SaveTrayState();
     }
 
     public static void Resume(Guid task)
@@ -124,7 +136,7 @@ internal static class TrayTimer
             }
             else _stop = null; // it's in the data
         }
-        var leftover = _starting && again is null && IsMineIn(state);
+        var leftover = _starting && !_goesOn && again is null && IsMineIn(state);
         _starting = false;
         if (state.TaskId is not null && state.StartedAt != State.StartedAt) _lastLook = DateTimeOffset.UtcNow;
         if (state.TaskId != State.TaskId) Log.Info($"timer: {(state.TaskId is null ? "idle" : IsMineIn(state) ? "running" : "running on another PC")}");
@@ -207,7 +219,7 @@ internal static class TrayTimer
     private static void SaveTrayState()
     {
         if (_starting) return;
-        try { TrayState.Write(new TrayState(DateTimeOffset.UtcNow, _stop), AppPaths.TrayState); }
+        try { TrayState.Write(new TrayState(DateTimeOffset.UtcNow, _stop, _keep), AppPaths.TrayState); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error("heartbeat write failed", e); }
     }
 

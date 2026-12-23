@@ -32,7 +32,7 @@ public sealed partial class MainWindow : Window
         viewModel.SessionRequested += (task, session) => OpenTask(task, session);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppWindow.SetIcon("Assets/AppIcon.ico");
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico")); // the current folder can be any
         SetBackground(viewModel.Appearance.Background);
         viewModel.Appearance.PropertyChanged += (_, e) =>
         {

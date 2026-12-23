@@ -9,7 +9,7 @@ public sealed partial class StartupSettingsView : UserControl
     {
         InitializeComponent();
         // Every time the page is shown: it can have been changed in Windows.
-        Loaded += (_, _) => ViewModel.Ask(null);
+        Loaded += (_, _) => ViewModel.Refresh();
     }
 
     public StartupSettingsViewModel ViewModel { get; } = new();

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Cadence.Core;
@@ -6,7 +7,6 @@ using Cadence.Core.Ipc;
 using Cadence.Core.Logging;
 using Cadence.Core.Model;
 using Cadence.Core.Storage;
-using Windows.ApplicationModel;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Shell;
@@ -41,7 +41,7 @@ internal static class TrayHost
     /// <summary>The App has the data; otherwise the Tray may write it.</summary>
     public static bool AppIsWriter => _writer is { IsConnected: true };
 
-    public static unsafe void Run()
+    public static unsafe void Run(bool open)
     {
         EnableDarkMenus();
         var instance = (HINSTANCE)(nint)PInvoke.GetModuleHandle((PCWSTR)null).Value;
@@ -71,6 +71,7 @@ internal static class TrayHost
         TrayTimer.Init(AppIsRunning());
         Reminder.Register();
         _ = ServePipeAsync();
+        if (open) ShowDashboard();
 
         MSG msg;
         while (PInvoke.GetMessage(&msg, HWND.Null, 0, 0) > 0)
@@ -284,6 +285,29 @@ internal static class TrayHost
     }
 
     /// <summary>
+    /// For the installer. Waits for the dashboard to be gone, so its files can be replaced, and so that nothing it still
+    /// sends can overwrite the note that the timer goes on.
+    /// </summary>
+    private static void Exit(bool keepTimer)
+    {
+        Log.Info($"exit asked for{(keepTimer ? ", for an update" : "")}");
+        if (!keepTimer) TrayTimer.StopMine(SessionEndReason.Manual);
+        if (_app is { IsConnected: true } app)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(_appPid);
+                SendAsync(app, new Shutdown()).Wait(1000);
+                if (!process.WaitForExit(10_000)) Log.Error("the dashboard didn't close in time");
+            }
+            catch (ArgumentException) { } // it's gone already
+        }
+        if (keepTimer) TrayTimer.KeepForNextTray();
+        RemoveIcon();
+        PInvoke.DestroyWindow(_hwnd);
+    }
+
+    /// <summary>
     /// Shutdown, restart or sign-out; the process ends when this returns. The App gets up to 2 s to save and close. A
     /// stop it didn't get to is in tray-state.json and goes into the data at the next start.
     /// </summary>
@@ -349,8 +373,8 @@ internal static class TrayHost
                     case TimerState state:
                         Post(() => { if (_writer == channel) TrayTimer.OnAppState(state); });
                         break;
-                    case SetStartup startup:
-                        await SendAsync(channel, new StartupInfo(await SetStartupAsync(startup.On)));
+                    case ExitTray exit:
+                        Post(() => Exit(exit.KeepTimer));
                         break;
                     case ReleaseWriter release:
                         Post(() =>
@@ -377,23 +401,6 @@ internal static class TrayHost
             _app = null;
             Log.Info("app disconnected");
         });
-    }
-
-    private static async Task<int?> SetStartupAsync(bool? on)
-    {
-        try
-        {
-            var task = await StartupTask.GetAsync("CadenceTray"); // Package.appxmanifest
-            if (on == true) await task.RequestEnableAsync();
-            else if (on == false) task.Disable();
-            if (on is not null) Log.Info($"startup task: {(on.Value ? "on" : "off")}, now {task.State}");
-            return (int)task.State;
-        }
-        catch (Exception e) // unpackaged, or no such task
-        {
-            Log.Error("startup task not available", e);
-            return null;
-        }
     }
 
     private static void GrantWriter(IpcChannel channel)

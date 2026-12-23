@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using System.Security;
+using Cadence.Core;
 using Cadence.Core.Ipc;
 using Cadence.Core.Logging;
 using Cadence.Core.Model;
+using Microsoft.Win32;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 using Windows.Win32;
@@ -13,27 +15,37 @@ using Windows.Win32.System.Com;
 namespace Cadence.Tray;
 
 /// <summary>
-/// The "Still working on …?" notification, with the Windows API directly: no Windows App SDK in the Tray
-///. The answer comes back through COM, to the class the manifest names for toast activation;
-/// Windows starts the Tray for it if it isn't running.
+/// The "Still working on …?" notification, with the Windows API directly: no Windows App SDK in the Tray.
+/// The answer comes back through COM, to the class registered for toast activation; Windows starts the Tray for it if
+/// it isn't running.
 /// </summary>
 internal static class Reminder
 {
-    // Same as in Package.appxmanifest; the dev package has its own (UseDevIdentity in the App project).
-#if DEV_IDENTITY
-    private static readonly Guid ActivatorClsid = new("7D0C5B0E-3B7B-4C53-9C43-5D3B2F6A1D02");
-#else
-    private static readonly Guid ActivatorClsid = new("7D0C5B0E-3B7B-4C53-9C43-5D3B2F6A1D01");
-#endif
+    private static readonly Guid ActivatorClsid = new(AppPaths.ToastActivatorClsid);
+    private const string AppId = AppPaths.AppUserModelId;
     private const string Tag = "timer";
 
-    private static string? AppId => AppLauncher.FamilyName is { } family ? $"{family}!Tray" : null;
     private static bool _shown;
 
-    /// <summary>Listens for answers. On the UI thread: that is where they arrive.</summary>
+    /// <summary>
+    /// Tells Windows who sends the notifications and which exe takes the answers (each start, so it follows the exe; the
+    /// uninstaller removes it), and listens for them. On the UI thread: that is where they arrive.
+    /// </summary>
     public static unsafe void Register()
     {
-        if (AppId is null) return;
+        try
+        {
+            using (var app = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppId}"))
+            {
+                app.SetValue("DisplayName", AppPaths.DisplayName);
+                app.SetValue("IconUri", Path.Combine(AppContext.BaseDirectory, "Assets", "Notification.png"));
+                app.SetValue("CustomActivator", $"{{{AppPaths.ToastActivatorClsid}}}");
+            }
+            using var server = Registry.CurrentUser.CreateSubKey($@"Software\Classes\CLSID\{{{AppPaths.ToastActivatorClsid}}}\LocalServer32");
+            server.SetValue(null, $"\"{Environment.ProcessPath}\"");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error("reminder: couldn't register", e); }
+
         var factory = new StrategyBasedComWrappers().GetOrCreateComInterfaceForObject(new ToastActivator(), CreateComInterfaceFlags.None);
         var result = PInvoke.CoRegisterClassObject(ActivatorClsid, (Windows.Win32.System.Com.IUnknown*)factory, CLSCTX.CLSCTX_LOCAL_SERVER, REGCLS.REGCLS_MULTIPLEUSE, out _);
         if (result.Failed) Log.Error($"reminder: CoRegisterClassObject failed: {result.Value:X}");
@@ -41,7 +53,6 @@ internal static class Reminder
 
     public static void Show(TimerState timer)
     {
-        if (AppId is null) return;
         try
         {
             var args = $"{timer.TaskId}|{timer.StartedAt.UtcTicks}";
@@ -62,9 +73,10 @@ internal static class Reminder
                 """);
             var toast = new ToastNotification(xml) { Tag = Tag, Group = Tag, ExpirationTime = until };
             var notifier = ToastNotificationManager.CreateToastNotifier(AppId);
-            if (notifier.Setting != NotificationSetting.Enabled) Log.Info($"reminder: notifications are off ({notifier.Setting})");
             notifier.Show(toast);
             _shown = true;
+            // Only now: Windows doesn't know the setting of an app that never showed a notification, and throws.
+            if (notifier.Setting != NotificationSetting.Enabled) Log.Info($"reminder: notifications are off ({notifier.Setting})");
         }
         catch (Exception e) { Log.Error("reminder: couldn't show the notification", e); } // the timeout still applies
     }

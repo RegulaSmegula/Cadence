@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
@@ -8,8 +8,11 @@
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
+    <!-- An ordinary app folder: no package, and the Windows App SDK comes along, so nothing has to be installed first. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Not for a package: these targets also put the compiled XAML (.pri) in the publish folder. -->
     <EnableMsixTooling>true</EnableMsixTooling>
-    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
     <PublishAot>true</PublishAot>
     <CsWinRTAotWarningLevel>2</CsWinRTAotWarningLevel>
     <!-- CsWinRT generates unsafe interop code for generic collections bound in XAML (CsWinRT1030). -->
@@ -17,15 +20,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="Assets\*.png" />
-    <Content Include="Assets\AppIcon.ico" CopyToPublishDirectory="PreserveNewest" />
-    <!-- The Tray's icon while a timer runs: AppIcon with a dot. -->
-    <Content Include="Assets\TrayRunning.ico" CopyToPublishDirectory="PreserveNewest" />
+    <!-- TrayRunning: the Tray's icon while a timer runs, AppIcon with a dot. Notification: for the timer reminder. -->
+    <Content Include="Assets\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <ProjectCapability Include="Msix" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,51 +35,24 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <!-- The blur behind overlays (Controls/ElementBlur.cs): GaussianBlurEffect for a Composition effect brush. -->
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.8.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinUIAnalyzer" Version="0.8.0" PrivateAssets="all" />
   </ItemGroup>
 
-  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
-  </PropertyGroup>
-
   <!--
-    The package ships two executables. AOT-publish the Tray and put its exe
-    next to the App exe, so it lands in the build output, the dev layout and the MSIX.
+    There are two executables. AOT-publish the Tray and put its exe next to the App exe, in the build output and
+    in the publish folder that the installer is made from.
   -->
   <PropertyGroup>
     <TrayProject>..\Cadence.Tray\Cadence.Tray.csproj</TrayProject>
-    <TrayExe>..\Cadence.Tray\bin\publish\$(Configuration)\Cadence.Tray.exe</TrayExe>
   </PropertyGroup>
   <Target Name="IncludeTray" BeforeTargets="AssignTargetPaths">
-    <MSBuild Projects="$(TrayProject)" Targets="Publish" Properties="Configuration=$(Configuration);Platform=x64;SelfContained=true;RuntimeIdentifier=win-x64" />
-    <ItemGroup>
-      <Content Include="$(TrayExe)" Link="Cadence.Tray.exe"
-               CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
-  </Target>
-  <!--
-    Debug builds register as a separate package ("Cadence.Dev", "Cadence (Dev)")
-    with the startup task off, so a dev registration never replaces or competes with the installed release package.
-  -->
-  <Target Name="UseDevIdentity" Condition="'$(Configuration)' == 'Debug' or '$(DevIdentity)' == 'true'" BeforeTargets="BeforeBuild">
     <PropertyGroup>
-      <DevToastClsid>7D0C5B0E-3B7B-4C53-9C43-5D3B2F6A1D02</DevToastClsid>
-      <DevManifest>$(IntermediateOutputPath)Package.Dev.appxmanifest</DevManifest>
-      <ManifestNs>&lt;Namespace Prefix='m' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;&lt;Namespace Prefix='uap' Uri='http://schemas.microsoft.com/appx/manifest/uap/windows10' /&gt;&lt;Namespace Prefix='desktop' Uri='http://schemas.microsoft.com/appx/manifest/desktop/windows10' /&gt;&lt;Namespace Prefix='com' Uri='http://schemas.microsoft.com/appx/manifest/com/windows10' /&gt;</ManifestNs>
+      <TrayPublishDir>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)', '$(MSBuildProjectDirectory)'))tray\</TrayPublishDir>
     </PropertyGroup>
-    <Copy SourceFiles="Package.appxmanifest" DestinationFiles="$(DevManifest)" />
-    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(ManifestNs)" Query="/m:Package/m:Identity/@Name" Value="Cadence.Dev" />
-    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(ManifestNs)" Query="/m:Package/m:Properties/m:DisplayName" Value="Cadence (Dev)" />
-    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(ManifestNs)" Query="//uap:VisualElements/@DisplayName" Value="Cadence (Dev)" />
-    <!-- The dev Tray must not start with Windows. -->
-    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(ManifestNs)" Query="//desktop:StartupTask/@Enabled" Value="false" />
-    <!-- Its own toast activator, or answers could go to the other package's Tray (Tray/Reminder.cs). -->
-    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(ManifestNs)" Query="//desktop:ToastNotificationActivation/@ToastActivatorCLSID" Value="$(DevToastClsid)" />
-    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(ManifestNs)" Query="//com:Class/@Id" Value="$(DevToastClsid)" />
+    <MSBuild Projects="$(TrayProject)" Targets="Publish" Properties="PublishDir=$(TrayPublishDir);Configuration=$(Configuration);Platform=x64;SelfContained=true;RuntimeIdentifier=win-x64" />
     <ItemGroup>
-      <AppxManifest Remove="@(AppxManifest)" />
-      <AppxManifest Include="$(DevManifest)" />
+      <Content Include="$(TrayPublishDir)Cadence.Tray.exe" Link="Cadence.Tray.exe"
+               CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 </Project>

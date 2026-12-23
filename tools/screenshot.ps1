@@ -1,11 +1,11 @@
 ﻿# Captures the App window, including its backdrop, to artifacts/screenshots/<Name>.png.
-# Starts a fresh standalone App instance from the given package with a forced theme and backdrop,
-# captures it from the screen (so Mica/Acrylic are included), then closes it.
+# Starts a fresh standalone App with a forced theme and backdrop, captures it from the screen (so Mica/Acrylic are
+# included), then closes it.
 param(
     [Parameter(Mandatory)][string]$Name,
     [ValidateSet('Light', 'Dark')][string]$Theme = 'Dark',
     [ValidateSet('Solid', 'Mica', 'MicaAlt', 'Acrylic', 'Gradient')][string]$Backdrop = 'Acrylic',
-    [string]$Package = 'Cadence.Dev',
+    [string]$App = "$PSScriptRoot\..\src\Cadence.App\bin\Debug\net10.0-windows10.0.26100.0\win-x64\Cadence.App.exe",
     [int]$WaitSeconds = 3,
     [string]$Today,  # optional yyyy-MM-dd: pretend it is that day (--today)
     [scriptblock]$Setup  # optional: runs with the App's pid after the window is up, before the capture (e.g. open a dialog)
@@ -32,7 +32,8 @@ public static class PdForeground {
 '@
 }
 
-$appPid = & "$PSScriptRoot\Activate.ps1" -AppId App -Package $Package -Arguments ("--standalone --theme $Theme --backdrop $Backdrop" + $(if ($Today) { " --today $Today" }))
+$options = "--standalone --theme $Theme --backdrop $Backdrop" + $(if ($Today) { " --today $Today" })
+$appPid = (Start-Process $App $options -PassThru).Id
 try {
     # WinUI doesn't render into an occluded window, and Mica/Acrylic only show while the window is active.
     $deadline = (Get-Date).AddSeconds(10)
