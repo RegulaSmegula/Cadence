@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Platforms>x64</Platforms>
+    <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
+    <!-- Keep trim/AOT analysis visible (and, via TreatWarningsAsErrors, fatal). -->
+    <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+  <!-- Dev identity and dev data paths: Debug, or a Release build published with -p:DevIdentity=true (to test AOT Release without touching the installed package). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' or '$(DevIdentity)' == 'true'">
+    <DefineConstants>$(DefineConstants);DEV_IDENTITY</DefineConstants>
+  </PropertyGroup>
+</Project>

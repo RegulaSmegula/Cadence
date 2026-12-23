@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Controls.PaletteField"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls">
+
+    <!-- The 12 project and epic colours. -->
+    <GridView
+        x:Name="Colors"
+        AutomationProperties.Name="Colour"
+        ItemsSource="{x:Bind Items, Mode=OneTime}"
+        SelectionChanged="OnSelectionChanged"
+        SelectionMode="Single">
+        <GridView.ItemContainerStyle>
+            <Style BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
+                <Setter Property="MinWidth" Value="32" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="Margin" Value="0,0,2,2" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="ToolTipService.Placement" Value="Top" />
+            </Style>
+        </GridView.ItemContainerStyle>
+        <GridView.ItemTemplate>
+            <DataTemplate x:DataType="controls:PaletteItem">
+                <Ellipse
+                    Width="20"
+                    Height="20"
+                    Margin="6"
+                    Fill="{x:Bind Brush, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind Name, Mode=OneTime}" />
+            </DataTemplate>
+        </GridView.ItemTemplate>
+    </GridView>
+</UserControl>

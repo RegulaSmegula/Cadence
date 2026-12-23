@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.DashboardView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:views="using:Cadence.Views"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="DayColumnsPanel">
+            <controls:ColumnsPanel Spacing="8" />
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="PlannerColumnsPanel">
+            <controls:ColumnsPanel Spacing="0" />
+        </ItemsPanelTemplate>
+
+        <!-- A dashed outline with a hint and an action, for empty sections. -->
+        <Style x:Key="DashedOutlineStyle" TargetType="Rectangle">
+            <Setter Property="RadiusX" Value="8" />
+            <Setter Property="RadiusY" Value="8" />
+            <Setter Property="Stroke" Value="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+            <Setter Property="StrokeDashArray" Value="4,3" />
+            <Setter Property="StrokeThickness" Value="1" />
+        </Style>
+
+        <!-- This week: one card per day. -->
+        <DataTemplate x:Key="DayColumnTemplate" x:DataType="vm:QuickDayViewModel">
+            <views:DayColumn Day="{x:Bind}" />
+        </DataTemplate>
+
+        <!-- Week planner. -->
+        <DataTemplate x:Key="PlannerDayTemplate" x:DataType="vm:PlannerDayViewModel">
+            <views:PlannerDay Day="{x:Bind}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- A click on empty space gives it focus, to take that from an open text field (TakeFocus). -->
+    <ScrollViewer
+        x:Name="Page"
+        UseSystemFocusVisuals="False"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24,8,24,24" Spacing="28">
+
+            <!-- ============================== This week -->
+            <StackPanel Spacing="10">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="This week" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="0,4,0,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource HintTextStyle}"
+                        Text="No items yet. Use Add item under a day; start with a time (9:30 Gym) to schedule it."
+                        Visibility="{x:Bind ThisWeek.IsEmpty, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ThisWeek.Range, Mode=OneWay}" />
+                </Grid>
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Auto"
+                    HorizontalScrollMode="Auto"
+                    SizeChanged="FitToViewport"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <!-- 7 × 160 px columns minimum; narrower windows scroll here. -->
+                    <ItemsControl
+                        MinWidth="1168"
+                        IsTabStop="False"
+                        ItemTemplate="{StaticResource DayColumnTemplate}"
+                        ItemsPanel="{StaticResource DayColumnsPanel}"
+                        ItemsSource="{x:Bind ThisWeek.Days, Mode=OneTime}" />
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- ============================== Projects band -->
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Projects" />
+                    <Rectangle
+                        Grid.Column="1"
+                        Height="1"
+                        Fill="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                    <SelectorBar
+                        x:Name="ProjectTabs"
+                        Grid.Column="2"
+                        SelectionChanged="OnProjectTabChanged">
+                        <SelectorBarItem Tag="Backlog" Text="Backlog" />
+                        <SelectorBarItem
+                            IsSelected="True"
+                            Tag="Active"
+                            Text="Active" />
+                        <SelectorBarItem Tag="Done" Text="Done" />
+                    </SelectorBar>
+                    <Rectangle
+                        Grid.Column="3"
+                        Height="1"
+                        Fill="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                    <Button Grid.Column="4" AutomationProperties.Name="New project" Click="OnNewProject">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="14" Glyph="&#xE710;" />
+                            <TextBlock Text="New project" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <!-- 280–360 px wide cards at 16:6 with 12 px between them; OnCardsSizeChanged sets the cell size. -->
+                <GridView
+                    x:Name="ProjectCards"
+                    Margin="0,0,-12,-12"
+                    AllowDrop="True"
+                    AutomationProperties.Name="Projects"
+                    CanDragItems="True"
+                    CanReorderItems="True"
+                    ContextRequested="OnProjectContextRequested"
+                    DragItemsCompleted="OnProjectsReordered"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnProjectClick"
+                    ItemsSource="{x:Bind Projects.Cards, Mode=OneTime}"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollMode="Disabled"
+                    SelectionMode="None"
+                    SizeChanged="OnCardsSizeChanged"
+                    Visibility="{x:Bind vm:Ui.HideIf(Projects.IsEmpty), Mode=OneWay}">
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsWrapGrid Loaded="OnCardsPanelLoaded" Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <GridView.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
+                            <Setter Property="Margin" Value="0,0,12,12" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="MinWidth" Value="0" />
+                            <Setter Property="CornerRadius" Value="8" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </GridView.ItemContainerStyle>
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProjectCardViewModel">
+                            <views:ProjectCard Card="{x:Bind}" />
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+                <!-- Empty state. -->
+                <Grid
+                    Width="360"
+                    Height="135"
+                    HorizontalAlignment="Left"
+                    Visibility="{x:Bind Projects.IsEmpty, Mode=OneWay}">
+                    <Rectangle Style="{StaticResource DashedOutlineStyle}" />
+                    <StackPanel
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="4">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource HintTextStyle}"
+                            Text="{x:Bind Projects.Hint, Mode=OneWay}" />
+                        <HyperlinkButton
+                            HorizontalAlignment="Center"
+                            Click="OnNewProject"
+                            Content="New project" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- ============================== Planner row -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Launcher: a fixed narrow column, 3 × 48 px tiles with 8 px between them, the padding and the border (rounded up at 150%). -->
+                <Border
+                    Width="196"
+                    Padding="16"
+                    Style="{StaticResource SectionStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Launch" />
+                        <!-- Loaded after the first frame, for a fast start (OnFirstFrame). -->
+                        <views:LauncherGrid
+                            x:Name="LauncherTiles"
+                            x:Load="False"
+                            Launchers="{x:Bind Launchers, Mode=OneTime}" />
+                        <TextBlock
+                            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                            Text="Add your first link with +"
+                            Visibility="{x:Bind Launchers.IsEmpty, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Week planner; its content is loaded after the first frame, like the launcher. -->
+                <Border
+                    Grid.Column="1"
+                    MinHeight="300"
+                    Padding="16,12,16,8"
+                    Style="{StaticResource SectionStyle}">
+                    <StackPanel
+                        x:Name="PlannerContent"
+                        x:Load="False"
+                        Spacing="12">
+                        <Grid ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.Name="Previous week"
+                                Command="{x:Bind Planner.PreviousWeekCommand}"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Previous week">
+                                <FontIcon FontSize="12" Glyph="&#xE76B;" />
+                            </Button>
+                            <TextBlock
+                                Grid.Column="1"
+                                MinWidth="330"
+                                Margin="4,0"
+                                HorizontalTextAlignment="Center"
+                                Style="{StaticResource SectionHeaderTextStyle}"
+                                Text="{x:Bind Planner.Title, Mode=OneWay}" />
+                            <Button
+                                Grid.Column="2"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.Name="Next week"
+                                Command="{x:Bind Planner.NextWeekCommand}"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Next week">
+                                <FontIcon FontSize="12" Glyph="&#xE76C;" />
+                            </Button>
+                            <Button
+                                Grid.Column="3"
+                                Margin="8,0,0,0"
+                                Command="{x:Bind Planner.GoToCurrentWeekCommand}"
+                                Content="Today" />
+                            <!-- Upcoming deadlines; onto a next line when there are many. -->
+                            <ItemsControl
+                                Grid.Column="4"
+                                Margin="16,0,0,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Upcoming deadlines"
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource PlannerChipTemplate}"
+                                ItemsSource="{x:Bind Planner.Deadlines, Mode=OneTime}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <TextBlock
+                                Grid.Column="4"
+                                Margin="16,0,0,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource HintTextStyle}"
+                                MaxLines="1"
+                                Text="Nothing planned. Point at a day and press + to add tasks from your sprints."
+                                TextAlignment="Right"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Visibility="{x:Bind Planner.ShowHint, Mode=OneWay}" />
+                        </Grid>
+                        <!-- The sprints we're in during this week. -->
+                        <ItemsControl
+                            Margin="8,-4,0,0"
+                            HorizontalAlignment="Left"
+                            AutomationProperties.Name="Sprints this week"
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource PlannerChipTemplate}"
+                            ItemsSource="{x:Bind Planner.Sprints, Mode=OneTime}"
+                            Visibility="{x:Bind vm:Ui.ShowIf(Planner.HasSprints), Mode=OneWay}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <controls:WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ScrollViewer
+                            HorizontalScrollBarVisibility="Auto"
+                            HorizontalScrollMode="Auto"
+                            SizeChanged="FitToViewport"
+                            VerticalScrollBarVisibility="Disabled"
+                            VerticalScrollMode="Disabled">
+                            <ItemsControl
+                                MinWidth="980"
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource PlannerDayTemplate}"
+                                ItemsPanel="{StaticResource PlannerColumnsPanel}"
+                                ItemsSource="{x:Bind Planner.Days, Mode=OneTime}" />
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

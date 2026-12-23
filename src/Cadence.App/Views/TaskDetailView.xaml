@@ -1,0 +1,524 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.TaskDetailView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:views="using:Cadence.Views"
+    xmlns:vm="using:Cadence.ViewModels"
+    AutomationProperties.Name="Task">
+
+    <UserControl.Resources>
+        <!-- Text that only looks like a field while it's hovered or edited (title, checklist steps). -->
+        <Style x:Key="QuietTextBoxStyle" BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <controls:HoursFormat x:Key="HoursFormat" />
+        <Style x:Key="SectionTitleStyle" BasedOn="{StaticResource BodyStrongTextBlockStyle}" TargetType="TextBlock">
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBox
+            Margin="13,12,60,8"
+            AutomationProperties.Name="Title"
+            FontSize="20"
+            FontWeight="SemiBold"
+            LostFocus="OnTitleLostFocus"
+            Style="{StaticResource QuietTextBoxStyle}"
+            Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+        <!-- Quick item -->
+        <StackPanel
+            Grid.Row="1"
+            Margin="24,4,24,20"
+            Spacing="16"
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsQuick), Mode=OneTime}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Day" />
+                    <controls:DateField
+                        AutomationProperties.Name="Day"
+                        CanClear="False"
+                        Date="{x:Bind ViewModel.ScheduledDay, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="8">
+                    <TextBlock Text="Start time" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TimePicker
+                            MinWidth="0"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Start time"
+                            ClockIdentifier="24HourClock"
+                            SelectedTime="{x:Bind ViewModel.StartTime, Mode=TwoWay}" />
+                        <Button
+                            Grid.Column="1"
+                            Width="32"
+                            Height="32"
+                            Margin="4,0,0,0"
+                            Padding="0"
+                            AutomationProperties.Name="Clear start time"
+                            Command="{x:Bind ViewModel.ClearStartTimeCommand}"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Clear"
+                            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.HasStartTime), Mode=OneWay}">
+                            <FontIcon FontSize="12" Glyph="&#xE711;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+            <ComboBox
+                x:Name="MoveBox"
+                HorizontalAlignment="Stretch"
+                Header="Move to project"
+                IsEnabled="{x:Bind ViewModel.HasProjects, Mode=OneWay}"
+                ItemTemplate="{StaticResource ChoiceTemplate}"
+                ItemsSource="{x:Bind ViewModel.ProjectChoices, Mode=OneWay}"
+                PlaceholderText="{x:Bind ViewModel.ProjectPlaceholder, Mode=OneWay}"
+                SelectedIndex="{x:Bind ViewModel.ProjectIndex, Mode=TwoWay}" />
+            <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="It becomes a task of that project (status To Do), keeps its day and leaves the day list." />
+        </StackPanel>
+
+        <!-- Project task -->
+        <ScrollViewer Grid.Row="1" Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsProject), Mode=OneTime}">
+            <StackPanel Margin="24,4,24,24" Spacing="24">
+                <Grid ColumnSpacing="16" RowSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <ComboBox
+                        HorizontalAlignment="Stretch"
+                        Header="Project"
+                        ItemTemplate="{StaticResource ChoiceTemplate}"
+                        ItemsSource="{x:Bind ViewModel.ProjectChoices, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.ProjectIndex, Mode=TwoWay}" />
+                    <Grid Grid.Column="1" ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox
+                            HorizontalAlignment="Stretch"
+                            Header="Epic"
+                            ItemTemplate="{StaticResource ChoiceTemplate}"
+                            ItemsSource="{x:Bind ViewModel.EpicChoices, Mode=OneWay}"
+                            SelectedIndex="{x:Bind ViewModel.EpicIndex, Mode=TwoWay}" />
+                        <Button
+                            Grid.Column="1"
+                            Width="32"
+                            Height="32"
+                            Padding="0"
+                            VerticalAlignment="Bottom"
+                            AutomationProperties.Name="Create epic"
+                            Click="OnNewEpic"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Create epic…">
+                            <FontIcon FontSize="12" Glyph="&#xE710;" />
+                        </Button>
+                    </Grid>
+
+                    <ComboBox
+                        Grid.Row="1"
+                        HorizontalAlignment="Stretch"
+                        Header="Sprint"
+                        ItemTemplate="{StaticResource ChoiceTemplate}"
+                        ItemsSource="{x:Bind ViewModel.SprintChoices, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.SprintIndex, Mode=TwoWay}" />
+                    <ComboBox
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        Header="Status"
+                        ItemsSource="{x:Bind ViewModel.StatusNames, Mode=OneTime}"
+                        SelectedIndex="{x:Bind ViewModel.StatusIndex, Mode=TwoWay}" />
+
+                    <ComboBox
+                        Grid.Row="2"
+                        HorizontalAlignment="Stretch"
+                        Header="Priority"
+                        ItemsSource="{x:Bind ViewModel.PriorityNames, Mode=OneTime}"
+                        SelectedIndex="{x:Bind ViewModel.PriorityIndex, Mode=TwoWay}" />
+                    <StackPanel
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Spacing="8">
+                        <TextBlock Text="Scheduled day" />
+                        <controls:DateField AutomationProperties.Name="Scheduled day" Date="{x:Bind ViewModel.ScheduledDay, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <NumberBox
+                        Grid.Row="3"
+                        VerticalAlignment="Top"
+                        Header="Estimate (hours)"
+                        Minimum="0"
+                        PlaceholderText="None"
+                        SmallChange="0.5"
+                        NumberFormatter="{StaticResource HoursFormat}"
+                        Value="{x:Bind ViewModel.Estimate, Mode=TwoWay}" />
+                    <StackPanel
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        Spacing="8">
+                        <NumberBox
+                            Header="Time spent (hours)"
+                            Minimum="0"
+                            SmallChange="0.25"
+                            NumberFormatter="{StaticResource HoursFormat}"
+                            Value="{x:Bind ViewModel.TimeSpent, Mode=TwoWay}" />
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.AutomationId="TimerButton"
+                            AutomationProperties.Name="{x:Bind ViewModel.TimerText, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ToggleTimerCommand}"
+                            Style="{x:Bind views:TaskDetailView.TimerStyle(ViewModel.IsRunning), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="12" Glyph="{x:Bind ViewModel.TimerGlyph, Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind ViewModel.TimerText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="4" Spacing="8">
+                        <TextBlock Text="Due date" />
+                        <controls:DateField AutomationProperties.Name="Due date" Date="{x:Bind ViewModel.DueDay, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        Spacing="8">
+                        <AutoSuggestBox
+                            x:Name="TagBox"
+                            GotFocus="OnTagFocus"
+                            Header="Tags"
+                            PlaceholderText="Add a tag and press Enter"
+                            QuerySubmitted="OnTagSubmitted"
+                            TextChanged="OnTagTextChanged" />
+                        <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Tags, Mode=OneTime}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <controls:WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Border
+                                        Padding="10,2,2,2"
+                                        Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="13">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <TextBlock
+                                                MaxWidth="240"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind Mode=OneTime}"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap" />
+                                            <Button
+                                                Width="20"
+                                                Height="20"
+                                                Padding="0"
+                                                AutomationProperties.HelpText="{x:Bind Mode=OneTime}"
+                                                AutomationProperties.Name="Remove tag"
+                                                Click="OnRemoveTag"
+                                                CornerRadius="10"
+                                                Style="{StaticResource SubtleButtonStyle}">
+                                                <FontIcon FontSize="10" Glyph="&#xE711;" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Time log -->
+                <StackPanel x:Name="TimeLog" Spacing="8">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Time log" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.AdjustmentText, Mode=OneWay}" />
+                        <Button
+                            Grid.Column="2"
+                            Padding="10,3,10,4"
+                            Click="OnAddSession"
+                            Content="Add session"
+                            Style="{StaticResource SubtleButtonStyle}" />
+                    </Grid>
+                    <TextBlock
+                        Style="{StaticResource HintTextStyle}"
+                        Text="Nothing logged yet. Start the timer, or add a session."
+                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.HasNoSessions), Mode=OneWay}" />
+                    <ItemsControl
+                        x:Name="SessionList"
+                        Margin="-8,0,0,0"
+                        IsTabStop="False"
+                        ItemsSource="{x:Bind ViewModel.Sessions, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SessionRow">
+                                <Grid ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button
+                                        Padding="8,5,8,6"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch"
+                                        AutomationProperties.Name="{x:Bind ToString(), Mode=OneTime}"
+                                        Click="OnEditSession"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        ToolTipService.ToolTip="Edit">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="88" />
+                                                <ColumnDefinition Width="124" />
+                                                <ColumnDefinition Width="64" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{x:Bind Day, Mode=OneTime}" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind Times, Mode=OneTime}" />
+                                            <TextBlock Grid.Column="2" Text="{x:Bind Duration, Mode=OneTime}" />
+                                            <TextBlock
+                                                Grid.Column="3"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                                                Text="{x:Bind Note, Mode=OneTime}"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap" />
+                                        </Grid>
+                                    </Button>
+                                    <Button
+                                        Grid.Column="1"
+                                        Width="32"
+                                        Height="32"
+                                        Padding="0"
+                                        AutomationProperties.Name="{x:Bind DeleteName, Mode=OneTime}"
+                                        Click="OnDeleteSession"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        ToolTipService.ToolTip="Delete">
+                                        <FontIcon FontSize="12" Glyph="&#xE711;" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Description -->
+                <StackPanel Spacing="8">
+                    <Grid>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Description" />
+                        <Button
+                            x:Name="DescriptionButton"
+                            Padding="10,3,10,4"
+                            HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="DescriptionButton"
+                            Click="OnDescriptionButton"
+                            Content="{x:Bind ViewModel.DescriptionButton, Mode=OneWay}"
+                            Style="{StaticResource SubtleButtonStyle}" />
+                    </Grid>
+                    <TextBox
+                        x:Name="DescriptionBox"
+                        MinHeight="180"
+                        AcceptsReturn="True"
+                        AutomationProperties.Name="Description"
+                        KeyDown="OnDescriptionKeyDown"
+                        PlaceholderText="Markdown: # heading, - list, - [ ] checkbox, **bold**, *italic*, `code`, [text](link)"
+                        Text="{x:Bind ViewModel.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsEditingDescription), Mode=OneWay}" />
+                    <!-- Transparent, so a double-click beside the text counts too. -->
+                    <Grid
+                        Background="Transparent"
+                        DoubleTapped="OnDescriptionDoubleTapped"
+                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowRendered), Mode=OneWay}">
+                        <controls:MarkdownView x:Name="Rendered" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
+                    </Grid>
+                    <Button
+                        Padding="8,6"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Click="OnDescriptionButton"
+                        Content="Add a description…"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.ShowDescriptionHint), Mode=OneWay}" />
+                </StackPanel>
+
+                <!-- Checklist -->
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Checklist" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.ChecklistProgress, Mode=OneWay}" />
+                    </StackPanel>
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Checklist, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ChecklistEntryViewModel">
+                                <Grid ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox
+                                        Width="20"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        AutomationProperties.Name="{x:Bind CheckName, Mode=OneWay}"
+                                        IsChecked="{x:Bind IsDone, Mode=TwoWay}"
+                                        Style="{StaticResource LeanCheckBoxStyle}" />
+                                    <TextBox
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="Step"
+                                        KeyDown="OnStepKeyDown"
+                                        LostFocus="OnStepLostFocus"
+                                        Opacity="{x:Bind views:DayColumn.DoneOpacity(IsDone), Mode=OneWay}"
+                                        Style="{StaticResource QuietTextBoxStyle}"
+                                        Text="{x:Bind Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button
+                                        Grid.Column="2"
+                                        Width="32"
+                                        Height="32"
+                                        Padding="0"
+                                        AutomationProperties.Name="{x:Bind vm:Ui.Label('Remove step', Text), Mode=OneWay}"
+                                        Command="{x:Bind RemoveCommand}"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        ToolTipService.ToolTip="Remove">
+                                        <FontIcon FontSize="12" Glyph="&#xE711;" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBox
+                        x:Name="NewStepBox"
+                        AutomationProperties.Name="New step"
+                        KeyDown="OnNewStepKeyDown"
+                        LostFocus="OnNewStepLostFocus"
+                        PlaceholderText="Add a step and press Enter"
+                        Text="{x:Bind ViewModel.NewStep, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <!-- Links -->
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Links" />
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Links, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TaskLinkViewModel">
+                                <Grid ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <HyperlinkButton
+                                        Padding="8,5,8,6"
+                                        NavigateUri="{x:Bind Uri, Mode=OneTime}"
+                                        ToolTipService.ToolTip="{x:Bind Tip, Mode=OneTime}">
+                                        <TextBlock Text="{x:Bind Text, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                                    </HyperlinkButton>
+                                    <Button
+                                        Grid.Column="1"
+                                        Width="32"
+                                        Height="32"
+                                        Padding="0"
+                                        AutomationProperties.Name="{x:Bind vm:Ui.Label('Remove link', Text), Mode=OneTime}"
+                                        Command="{x:Bind RemoveCommand}"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        ToolTipService.ToolTip="Remove">
+                                        <FontIcon FontSize="12" Glyph="&#xE711;" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox
+                            AutomationProperties.Name="Link address"
+                            KeyDown="OnLinkKeyDown"
+                            PlaceholderText="Web address"
+                            Text="{x:Bind ViewModel.NewUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox
+                            Grid.Column="1"
+                            AutomationProperties.Name="Link label"
+                            KeyDown="OnLinkKeyDown"
+                            PlaceholderText="Label (optional)"
+                            Text="{x:Bind ViewModel.NewLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button
+                            Grid.Column="2"
+                            AutomationProperties.Name="Add link"
+                            Command="{x:Bind ViewModel.AddLinkCommand}"
+                            Content="Add" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid
+            Grid.Row="2"
+            Padding="24,8,16,8"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0"
+            Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.IsProject), Mode=OneTime}">
+            <TextBlock
+                VerticalAlignment="Center"
+                Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.Stamps, Mode=OneWay}" />
+            <Button
+                HorizontalAlignment="Right"
+                AutomationProperties.Name="Delete task"
+                Click="OnDelete"
+                Style="{StaticResource SubtleButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                    <TextBlock Text="Delete" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

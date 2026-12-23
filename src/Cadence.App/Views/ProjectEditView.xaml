@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.ProjectEditView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:vm="using:Cadence.ViewModels"
+    AutomationProperties.Name="Project">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            Margin="24,20,64,12"
+            AutomationProperties.HeadingLevel="Level1"
+            Style="{StaticResource SubtitleTextBlockStyle}"
+            Text="{x:Bind ViewModel.Heading, Mode=OneTime}" />
+        <ScrollViewer Grid.Row="1" Padding="24,0,24,20">
+            <StackPanel Spacing="16">
+                <TextBox
+                    Header="Name"
+                    KeyDown="OnNameKeyDown"
+                    Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Image" />
+                    <Grid Height="160" CornerRadius="8">
+                        <Rectangle>
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Offset="0" Color="{x:Bind ViewModel.ColorFrom, Mode=OneWay}" />
+                                    <GradientStop Offset="1" Color="{x:Bind ViewModel.ColorTo, Mode=OneWay}" />
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <Image
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Source="{x:Bind ViewModel.Image, Mode=OneWay}"
+                            Stretch="UniformToFill" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Click="OnChooseImage" Content="Choose image…" />
+                        <Button
+                            Command="{x:Bind ViewModel.RemoveImageCommand}"
+                            Content="Remove"
+                            Visibility="{x:Bind ViewModel.HasImage, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Colour" />
+                    <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="Marks the project's tasks, and fills the card when there's no image." />
+                    <controls:PaletteField Color="{x:Bind ViewModel.Color, Mode=TwoWay}" />
+                </StackPanel>
+
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Start date" />
+                        <controls:DateField AutomationProperties.Name="Start date" Date="{x:Bind ViewModel.StartDate, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="8">
+                        <TextBlock Text="End date" />
+                        <controls:DateField AutomationProperties.Name="End date" Date="{x:Bind ViewModel.EndDate, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock
+                    Margin="0,-8,0,0"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="The end date is before the start date."
+                    Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.DatesAreWrong), Mode=OneWay}" />
+
+                <ComboBox
+                    MinWidth="160"
+                    Header="Status"
+                    ItemsSource="{x:Bind ViewModel.StatusNames, Mode=OneTime}"
+                    SelectedIndex="{x:Bind ViewModel.StatusIndex, Mode=TwoWay}" />
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="2" Style="{StaticResource FormButtonsStyle}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button
+                HorizontalAlignment="Stretch"
+                Command="{x:Bind ViewModel.SaveCommand}"
+                Content="{x:Bind ViewModel.SaveText, Mode=OneTime}"
+                Style="{StaticResource AccentButtonStyle}" />
+            <Button
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                Command="{x:Bind ViewModel.CancelCommand}"
+                Content="Cancel" />
+        </Grid>
+    </Grid>
+</UserControl>

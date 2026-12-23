@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.BoardTab"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:views="using:Cadence.Views"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <Grid>
+        <!-- No active sprint. -->
+        <StackPanel
+            Margin="24,64,24,24"
+            HorizontalAlignment="Center"
+            Spacing="16"
+            Visibility="{x:Bind vm:Ui.HideIf(ViewModel.HasBoard), Mode=OneWay}">
+            <TextBlock
+                HorizontalAlignment="Center"
+                Style="{StaticResource HintTextStyle}"
+                Text="No sprint running" />
+            <Button
+                HorizontalAlignment="Center"
+                Click="OnStartNext"
+                Content="{x:Bind ViewModel.StartText, Mode=OneWay}"
+                Style="{StaticResource AccentButtonStyle}" />
+        </StackPanel>
+
+        <Grid Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.HasBoard), Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Margin="16,12,24,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- The sprint's name; opens the list of sprints. -->
+                <DropDownButton
+                    MaxWidth="360"
+                    Padding="8,4"
+                    AutomationProperties.AutomationId="BoardSprint"
+                    AutomationProperties.Name="{x:Bind ViewModel.Board.Name, Mode=OneWay, FallbackValue=''}"
+                    Background="{ThemeResource SubtleFillColorTransparentBrush}"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Show another sprint">
+                    <TextBlock
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Board.Name, Mode=OneWay, FallbackValue=''}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Opening="OnSprintsOpening" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="12">
+                    <TextBlock Style="{x:Bind views:SprintsTab.StateStyle(ViewModel.Board.IsActive), Mode=OneWay}" Text="{x:Bind ViewModel.Board.StateText, Mode=OneWay, FallbackValue=''}" />
+                    <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind ViewModel.Board.Dates, Mode=OneWay, FallbackValue=''}" />
+                </StackPanel>
+                <TextBlock
+                    Grid.Column="2"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource HintTextStyle}"
+                    Text="{x:Bind ViewModel.Board.Goal, Mode=OneWay, FallbackValue=''}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Board.Goal, Mode=OneWay, FallbackValue=''}" />
+                <TextBlock
+                    Grid.Column="3"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.Board.Count, Mode=OneWay, FallbackValue=''}" />
+                <Button
+                    Grid.Column="4"
+                    Click="OnComplete"
+                    Content="Complete sprint"
+                    Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.Board.IsActive), Mode=OneWay, FallbackValue=Collapsed}" />
+                <Button
+                    Grid.Column="4"
+                    Click="OnStart"
+                    Content="Start sprint"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Visibility="{x:Bind vm:Ui.ShowIf(ViewModel.Board.CanStart), Mode=OneWay, FallbackValue=Collapsed}" />
+                <Button
+                    x:Name="MoreButton"
+                    Grid.Column="5"
+                    Width="32"
+                    Height="32"
+                    Padding="0"
+                    AutomationProperties.Name="Sprint options"
+                    Click="OnMoreClick"
+                    Style="{StaticResource SubtleButtonStyle}">
+                    <FontIcon FontSize="14" Glyph="&#xE712;" />
+                </Button>
+            </Grid>
+
+            <!-- A click on empty space gives it focus, to take that from an open add field (as on the dashboard page). -->
+            <ScrollViewer
+                x:Name="Scroller"
+                Grid.Row="1"
+                Padding="24,0,24,24"
+                HorizontalScrollBarVisibility="Auto"
+                HorizontalScrollMode="Auto"
+                UseSystemFocusVisuals="False"
+                VerticalScrollBarVisibility="Disabled"
+                VerticalScrollMode="Disabled">
+                <controls:ColumnsPanel
+                    x:Name="Columns"
+                    MinWidth="980"
+                    Spacing="12" />
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

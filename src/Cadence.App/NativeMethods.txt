@@ -1,0 +1,8 @@
+SHCreateItemFromParsingName
+IShellItemImageFactory
+GetDC
+ReleaseDC
+GetDIBits
+GetObject
+BITMAP
+DeleteObject

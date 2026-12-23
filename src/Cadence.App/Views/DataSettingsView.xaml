@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.DataSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="DataFileTemplate" x:DataType="vm:DataFileItem">
+            <Border Style="{StaticResource SettingsRowStyle}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind Title, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind Detail, Mode=OneTime}" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind vm:Ui.Label('Move to snapshots:', Title), Mode=OneTime}"
+                        Command="{x:Bind DismissCommand, Mode=OneTime}"
+                        Content="Move to snapshots"
+                        Visibility="{x:Bind DismissVisibility, Mode=OneTime}" />
+                    <Button
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind vm:Ui.Label('Restore', Title), Mode=OneTime}"
+                        Command="{x:Bind RestoreCommand, Mode=OneTime}"
+                        Content="Restore"
+                        Visibility="{x:Bind RestoreVisibility, Mode=OneTime}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel Spacing="4">
+        <!-- Data folder -->
+        <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Data folder" />
+        <Border Style="{StaticResource SettingsRowStyle}">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon
+                    Margin="0,0,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    FontSize="16"
+                    Glyph="&#xE8B7;" />
+                <TextBlock
+                    Margin="32,0,0,0"
+                    VerticalAlignment="Center"
+                    IsTextSelectionEnabled="True"
+                    Text="{x:Bind ViewModel.DataFolder, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <Button
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Command="{x:Bind ViewModel.OpenFolderCommand}"
+                    Content="Open folder" />
+                <Button
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Command="{x:Bind ViewModel.ChangeFolderCommand}"
+                    Content="Change…" />
+            </Grid>
+        </Border>
+        <TextBlock
+            Margin="0,4,0,0"
+            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+            Text="Using the data on two PCs through Google Drive: keep the folder available offline, and let Drive finish syncing before you shut down or close the laptop." />
+
+        <!-- Conflict copies -->
+        <StackPanel Margin="0,20,0,0" Spacing="4" Visibility="{x:Bind ViewModel.ConflictCopiesVisibility, Mode=OneWay}">
+            <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Conflict copies" />
+            <InfoBar
+                IsClosable="False"
+                IsOpen="True"
+                Message="The sync client left other versions of data.json in the data folder. Restore one to use it, or move it to the snapshots."
+                Severity="Warning" />
+            <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource DataFileTemplate}" ItemsSource="{x:Bind ViewModel.ConflictCopies, Mode=OneTime}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Snapshots -->
+        <Grid Margin="0,20,0,4">
+            <StackPanel VerticalAlignment="Bottom">
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Snapshots" />
+                <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="Kept on this PC only: the newest 48, plus one a day for 30 days." />
+            </StackPanel>
+            <Button
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Command="{x:Bind ViewModel.CreateSnapshotCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE710;" />
+                    <TextBlock Text="Create snapshot now" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <TextBlock
+            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+            Text="No snapshots yet. One is taken before the first save each time the dashboard opens, and every 30 minutes while you work."
+            Visibility="{x:Bind ViewModel.NoSnapshotsVisibility, Mode=OneWay}" />
+        <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource DataFileTemplate}" ItemsSource="{x:Bind ViewModel.Snapshots, Mode=OneTime}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="4" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

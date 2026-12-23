@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cadence.App/Cadence.App.csproj" />
+    <Project Path="src/Cadence.Core/Cadence.Core.csproj" />
+    <Project Path="src/Cadence.Tray/Cadence.Tray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cadence.Core.Tests/Cadence.Core.Tests.csproj" />
+  </Folder>
+</Solution>

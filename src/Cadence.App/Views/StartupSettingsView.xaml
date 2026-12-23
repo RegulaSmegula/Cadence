@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.StartupSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <Border Style="{StaticResource SettingsRowStyle}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon VerticalAlignment="Center" FontSize="16" Glyph="&#xE7E8;" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Start with Windows" />
+                    <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind ViewModel.Detail, Mode=OneWay}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ToggleSwitch
+                    Grid.Column="2"
+                    MinWidth="0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Start with Windows"
+                    IsEnabled="{x:Bind ViewModel.CanChange, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.IsOn, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+        <HyperlinkButton Command="{x:Bind ViewModel.OpenWindowsSettingsCommand}" Content="Startup apps in Windows Settings" />
+    </StackPanel>
+</UserControl>

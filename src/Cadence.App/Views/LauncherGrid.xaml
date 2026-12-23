@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.LauncherGrid"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 48 px tiles with 8 px between them; "+" is the last item. -->
+    <GridView
+        x:Name="Tiles"
+        Margin="0,0,-8,-8"
+        AllowDrop="True"
+        AutomationProperties.Name="Launcher"
+        CanDragItems="True"
+        CanReorderItems="True"
+        ContextRequested="OnContextRequested"
+        DragItemsCompleted="OnDragItemsCompleted"
+        DragItemsStarting="OnDragItemsStarting"
+        IsItemClickEnabled="True"
+        ItemClick="OnItemClick"
+        ItemTemplate="{StaticResource LauncherTileTemplate}"
+        ItemsSource="{x:Bind Launchers.Tiles, Mode=OneTime}"
+        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+        ScrollViewer.VerticalScrollMode="Disabled"
+        SelectionMode="None">
+        <GridView.ItemsPanel>
+            <ItemsPanelTemplate>
+                <ItemsWrapGrid
+                    ItemHeight="56"
+                    ItemWidth="56"
+                    Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </GridView.ItemsPanel>
+        <GridView.ItemContainerStyle>
+            <Style BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
+                <Setter Property="Margin" Value="0,0,8,8" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+        </GridView.ItemContainerStyle>
+    </GridView>
+</UserControl>

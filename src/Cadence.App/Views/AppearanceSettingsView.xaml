@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.AppearanceSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <UserControl.Resources>
+        <!-- A colour swatch button that opens a ColorPicker. -->
+        <Style x:Key="ColorPickerStyle" TargetType="ColorPicker">
+            <Setter Property="IsAlphaEnabled" Value="False" />
+            <Setter Property="IsMoreButtonVisible" Value="False" />
+            <Setter Property="IsColorSliderVisible" Value="True" />
+            <Setter Property="IsHexInputVisible" Value="True" />
+            <Setter Property="IsColorChannelTextInputVisible" Value="False" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Spacing="4">
+        <TextBlock Margin="0,0,0,4" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Background" />
+        <Border Style="{StaticResource SettingsRowStyle}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon VerticalAlignment="Center" FontSize="16" Glyph="&#xE790;" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Window background" />
+                    <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="Mica and Acrylic let the desktop show through and turn solid while the window is in the background. Light and dark follow the Windows theme." />
+                </StackPanel>
+                <ComboBox
+                    Grid.Column="2"
+                    MinWidth="160"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Window background"
+                    ItemsSource="{x:Bind ViewModel.BackgroundNames, Mode=OneTime}"
+                    SelectedIndex="{x:Bind ViewModel.BackgroundIndex, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+
+        <Border Style="{StaticResource SettingsRowStyle}" Visibility="{x:Bind ViewModel.IsGradient, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="32,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Gradient colours" />
+                        <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="From the top-left corner to the bottom-right, softened so the content stays readable." />
+                    </StackPanel>
+                    <DropDownButton Grid.Column="1" AutomationProperties.Name="First gradient colour">
+                        <Border
+                            Width="24"
+                            Height="16"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3">
+                            <Border.Background>
+                                <SolidColorBrush Color="{x:Bind ViewModel.GradientFrom, Mode=OneWay}" />
+                            </Border.Background>
+                        </Border>
+                        <DropDownButton.Flyout>
+                            <Flyout>
+                                <ColorPicker Style="{StaticResource ColorPickerStyle}" Color="{x:Bind ViewModel.GradientFrom, Mode=TwoWay}" />
+                            </Flyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <DropDownButton Grid.Column="2" AutomationProperties.Name="Second gradient colour">
+                        <Border
+                            Width="24"
+                            Height="16"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3">
+                            <Border.Background>
+                                <SolidColorBrush Color="{x:Bind ViewModel.GradientTo, Mode=OneWay}" />
+                            </Border.Background>
+                        </Border>
+                        <DropDownButton.Flyout>
+                            <Flyout>
+                                <ColorPicker Style="{StaticResource ColorPickerStyle}" Color="{x:Bind ViewModel.GradientTo, Mode=TwoWay}" />
+                            </Flyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </Grid>
+                <GridView
+                    Margin="28,0,0,0"
+                    AutomationProperties.Name="Gradient presets"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnPresetClick"
+                    ItemsSource="{x:Bind ViewModel.Presets, Mode=OneTime}"
+                    SelectionMode="None">
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GradientPresetItem">
+                            <StackPanel
+                                Margin="4"
+                                AutomationProperties.Name="{x:Bind Name, Mode=OneTime}"
+                                Spacing="4">
+                                <Border
+                                    Width="72"
+                                    Height="40"
+                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Offset="0" Color="{x:Bind From, Mode=OneTime}" />
+                                            <GradientStop Offset="1" Color="{x:Bind To, Mode=OneTime}" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <TextBlock HorizontalAlignment="Center" Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind Name, Mode=OneTime}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

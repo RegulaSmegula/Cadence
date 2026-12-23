@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.DayColumn"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:Cadence.Views"
+    xmlns:vm="using:Cadence.ViewModels">
+
+    <UserControl.Resources>
+        <!-- Compact 32 px rows; the ListView's hover fill is the row hover. -->
+        <Style x:Key="RowContainerStyle" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <Style x:Key="TimeTextStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="TextTrimming" Value="None" />
+        </Style>
+
+        <Style x:Key="GutterDividerStyle" TargetType="Rectangle">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        </Style>
+
+        <Style x:Key="OverdueBarStyle" TargetType="Rectangle">
+            <Setter Property="Width" Value="3" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="-7,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="RadiusX" Value="1.5" />
+            <Setter Property="RadiusY" Value="1.5" />
+            <Setter Property="Fill" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+        </Style>
+
+        <Style x:Key="HighlightStyle" TargetType="Rectangle">
+            <Setter Property="Margin" Value="-8,1" />
+            <Setter Property="RadiusX" Value="4" />
+            <Setter Property="RadiusY" Value="4" />
+            <Setter Property="Fill" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <Style x:Key="InlineTextBoxStyle" BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="6,4,6,4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Quick item (also a group's child). -->
+        <DataTemplate x:Key="ItemRowTemplate" x:DataType="vm:QuickRowViewModel">
+            <Grid Height="32" Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.ColumnSpan="3" Opacity="{x:Bind Highlight, Mode=OneWay}" Style="{StaticResource HighlightStyle}">
+                    <Rectangle.OpacityTransition><ScalarTransition /></Rectangle.OpacityTransition>
+                </Rectangle>
+                <Rectangle Style="{StaticResource OverdueBarStyle}" Visibility="{x:Bind IsOverdue, Mode=OneWay}" />
+                <Grid Width="44" Visibility="{x:Bind ShowGutter, Mode=OneWay}">
+                    <TextBlock Style="{StaticResource TimeTextStyle}" Text="{x:Bind TimeText, Mode=OneWay}" />
+                    <Rectangle Style="{StaticResource GutterDividerStyle}" />
+                </Grid>
+                <CheckBox
+                    Grid.Column="1"
+                    Width="20"
+                    MinWidth="0"
+                    Margin="{x:Bind views:DayColumn.LeadMargin(ShowGutter, IsChild), Mode=OneWay}"
+                    Padding="0"
+                    AutomationProperties.Name="{x:Bind CheckName, Mode=OneWay}"
+                    Style="{StaticResource LeanCheckBoxStyle}"
+                    Command="{x:Bind ToggleCheckedCommand}"
+                    IsChecked="{x:Bind IsChecked, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="2"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Opacity="{x:Bind views:DayColumn.DoneOpacity(IsDone), Mode=OneWay}"
+                    Tapped="OnTitleTapped"
+                    Text="{x:Bind Title, Mode=OneWay}"
+                    TextDecorations="{x:Bind views:DayColumn.Strike(IsDone), Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}"
+                    Visibility="{x:Bind vm:Ui.HideIf(IsEditing), Mode=OneWay}" />
+                <TextBox
+                    x:Name="EditBox"
+                    x:Load="{x:Bind IsEditing, Mode=OneWay}"
+                    Grid.Column="2"
+                    Margin="2,0,-6,0"
+                    AutomationProperties.Name="Edit item"
+                    KeyDown="OnEditKeyDown"
+                    Loaded="OnEditLoaded"
+                    LostFocus="OnEditLostFocus"
+                    Style="{StaticResource InlineTextBoxStyle}"
+                    Text="{x:Bind EditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Group (toggle list): chevron, title, count; no checkbox. -->
+        <DataTemplate x:Key="GroupRowTemplate" x:DataType="vm:QuickRowViewModel">
+            <Grid Height="32" Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.ColumnSpan="4" Opacity="{x:Bind Highlight, Mode=OneWay}" Style="{StaticResource HighlightStyle}">
+                    <Rectangle.OpacityTransition><ScalarTransition /></Rectangle.OpacityTransition>
+                </Rectangle>
+                <Rectangle Style="{StaticResource OverdueBarStyle}" Visibility="{x:Bind IsOverdue, Mode=OneWay}" />
+                <Grid Width="44" Visibility="{x:Bind ShowGutter, Mode=OneWay}">
+                    <TextBlock Style="{StaticResource TimeTextStyle}" Text="{x:Bind TimeText, Mode=OneWay}" />
+                    <Rectangle Style="{StaticResource GutterDividerStyle}" />
+                </Grid>
+                <Button
+                    Grid.Column="1"
+                    Width="20"
+                    Height="24"
+                    Margin="{x:Bind views:DayColumn.LeadMargin(ShowGutter, IsChild), Mode=OneWay}"
+                    Padding="0"
+                    AutomationProperties.Name="{x:Bind views:DayColumn.ExpandName(IsExpanded, Title), Mode=OneWay}"
+                    Command="{x:Bind ToggleExpandedCommand}"
+                    Style="{StaticResource SubtleButtonStyle}">
+                    <FontIcon
+                        Width="12"
+                        Height="12"
+                        CenterPoint="6,6,0"
+                        FontSize="10"
+                        Glyph="&#xE76C;"
+                        Rotation="{x:Bind views:DayColumn.ChevronAngle(IsExpanded), Mode=OneWay}">
+                        <FontIcon.RotationTransition><ScalarTransition /></FontIcon.RotationTransition>
+                    </FontIcon>
+                </Button>
+                <TextBlock
+                    Grid.Column="2"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Opacity="{x:Bind views:DayColumn.DoneOpacity(IsDone), Mode=OneWay}"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Tapped="OnTitleTapped"
+                    Text="{x:Bind Title, Mode=OneWay}"
+                    TextDecorations="{x:Bind views:DayColumn.Strike(IsDone), Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}"
+                    Visibility="{x:Bind vm:Ui.HideIf(IsEditing), Mode=OneWay}" />
+                <TextBox
+                    x:Name="EditBox"
+                    x:Load="{x:Bind IsEditing, Mode=OneWay}"
+                    Grid.Column="2"
+                    Grid.ColumnSpan="2"
+                    Margin="2,0,-6,0"
+                    AutomationProperties.Name="Edit group"
+                    KeyDown="OnEditKeyDown"
+                    Loaded="OnEditLoaded"
+                    LostFocus="OnEditLostFocus"
+                    Style="{StaticResource InlineTextBoxStyle}"
+                    Text="{x:Bind EditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock
+                    Grid.Column="3"
+                    Margin="8,0,0,0"
+                    Style="{StaticResource TimeTextStyle}"
+                    Text="{x:Bind Progress, Mode=OneWay}"
+                    Visibility="{x:Bind views:DayColumn.ShowProgress(IsComplete, IsEditing), Mode=OneWay}" />
+                <FontIcon
+                    Grid.Column="3"
+                    Margin="8,0,0,0"
+                    AutomationProperties.Name="Complete"
+                    FontSize="14"
+                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                    Glyph="&#xE73E;"
+                    Visibility="{x:Bind IsComplete, Mode=OneWay}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- The add row at the end of an expanded group. -->
+        <DataTemplate x:Key="GroupAddRowTemplate" x:DataType="vm:QuickRowViewModel">
+            <Grid Height="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="44" Visibility="{x:Bind ShowGutter, Mode=OneWay}" />
+                <Button
+                    Grid.Column="1"
+                    Height="28"
+                    Margin="{x:Bind views:DayColumn.AddMargin(ShowGutter), Mode=OneWay}"
+                    Padding="6,0"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    AutomationProperties.Name="{x:Bind AddToGroupName, Mode=OneWay}"
+                    Command="{x:Bind StartAddingCommand}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    Visibility="{x:Bind vm:Ui.HideIf(IsAdding), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon FontSize="12" Glyph="&#xE710;" />
+                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="Add item" />
+                    </StackPanel>
+                </Button>
+                <TextBox
+                    x:Name="GroupAddBox"
+                    x:Load="{x:Bind IsAdding, Mode=OneWay}"
+                    Grid.Column="1"
+                    Margin="{x:Bind views:DayColumn.AddMargin(ShowGutter), Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind AddToGroupName, Mode=OneWay}"
+                    KeyDown="OnGroupAddKeyDown"
+                    Loaded="OnAddLoaded"
+                    LostFocus="OnGroupAddLostFocus"
+                    PlaceholderText="e.g. 9:30 Gym"
+                    Style="{StaticResource InlineTextBoxStyle}"
+                    Text="{x:Bind AddText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+        </DataTemplate>
+
+        <views:QuickRowTemplateSelector
+            x:Key="RowTemplates"
+            Add="{StaticResource GroupAddRowTemplate}"
+            Group="{StaticResource GroupRowTemplate}"
+            Item="{StaticResource ItemRowTemplate}" />
+    </UserControl.Resources>
+
+    <Border
+        MinHeight="160"
+        Padding="12,10,12,8"
+        AllowDrop="True"
+        DragLeave="OnDragLeave"
+        DragOver="OnDragOver"
+        Drop="OnDrop"
+        Style="{StaticResource SectionStyle}">
+        <StackPanel>
+            <!-- Header: day name, overdue badge (today), date; today has the accent date and underline. -->
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind Day.Name, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
+                <Button
+                    Grid.Column="1"
+                    Margin="0,-4"
+                    Padding="2"
+                    AutomationProperties.Name="{x:Bind Day.OverdueText, Mode=OneWay}"
+                    Click="OnOverdueClick"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="Show overdue items"
+                    Visibility="{x:Bind Day.HasOverdue, Mode=OneWay}">
+                    <Border
+                        Padding="7,1,7,2"
+                        Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
+                        CornerRadius="10">
+                        <TextBlock
+                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Day.OverdueText, Mode=OneWay}" />
+                    </Border>
+                    <FlyoutBase.AttachedFlyout>
+                        <Flyout x:Name="EarlierFlyout" Placement="Bottom">
+                            <StackPanel Width="340" Spacing="8">
+                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Overdue from earlier weeks" />
+                                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Day.EarlierOverdue, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:OverdueEntryViewModel">
+                                            <Grid Padding="0,4" ColumnSpacing="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock
+                                                        Text="{x:Bind Title, Mode=OneTime}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="NoWrap"
+                                                        ToolTipService.ToolTip="{x:Bind Title, Mode=OneTime}" />
+                                                    <TextBlock Style="{StaticResource SecondaryCaptionTextBlockStyle}" Text="{x:Bind DateText, Mode=OneTime}" />
+                                                </StackPanel>
+                                                <Button
+                                                    Grid.Column="1"
+                                                    AutomationProperties.Name="{x:Bind vm:Ui.Label('Move to today', Title), Mode=OneTime}"
+                                                    Command="{x:Bind MoveToTodayCommand}"
+                                                    Content="Move to today" />
+                                                <Button
+                                                    Grid.Column="2"
+                                                    Width="32"
+                                                    Height="32"
+                                                    Padding="0"
+                                                    AutomationProperties.Name="{x:Bind vm:Ui.Label('Delete', Title), Mode=OneTime}"
+                                                    Command="{x:Bind DeleteCommand}"
+                                                    Style="{StaticResource SubtleButtonStyle}"
+                                                    ToolTipService.ToolTip="Delete">
+                                                    <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Flyout>
+                    </FlyoutBase.AttachedFlyout>
+                </Button>
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind Day.DateText, Mode=OneWay}"
+                    Visibility="{x:Bind vm:Ui.HideIf(Day.IsToday), Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind Day.DateText, Mode=OneWay}"
+                    Visibility="{x:Bind Day.IsToday, Mode=OneWay}" />
+            </Grid>
+            <Grid Height="2" Margin="0,8,0,4">
+                <Rectangle
+                    Height="1"
+                    VerticalAlignment="Bottom"
+                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Rectangle
+                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                    RadiusX="1"
+                    RadiusY="1"
+                    Visibility="{x:Bind Day.IsToday, Mode=OneWay}" />
+            </Grid>
+
+            <Grid Margin="-8,0">
+                <ListView
+                    x:Name="RowsList"
+                    AutomationProperties.Name="{x:Bind Day.Name, Mode=OneWay}"
+                    CanDragItems="True"
+                    ContextRequested="OnContextRequested"
+                    DragItemsCompleted="OnDragItemsCompleted"
+                    DragItemsStarting="OnDragItemsStarting"
+                    ItemContainerStyle="{StaticResource RowContainerStyle}"
+                    ItemTemplateSelector="{StaticResource RowTemplates}"
+                    ItemsSource="{x:Bind Day.Rows, Mode=OneWay}"
+                    PreviewKeyDown="OnRowKeyDown"
+                    SelectionMode="None">
+                    <!-- No ScrollViewer: the page scrolls, and each list's ScrollViewer costs about 1 MB. -->
+                    <ListView.Template>
+                        <ControlTemplate TargetType="ListView">
+                            <ItemsPresenter />
+                        </ControlTemplate>
+                    </ListView.Template>
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel />
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                </ListView>
+                <Canvas IsHitTestVisible="False">
+                    <Rectangle
+                        x:Name="DropLine"
+                        Height="2"
+                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                        RadiusX="1"
+                        RadiusY="1"
+                        Visibility="Collapsed" />
+                </Canvas>
+            </Grid>
+
+            <!-- "+ Add item": Enter adds and keeps the field open; a leading time becomes the start time. -->
+            <Button
+                x:Name="AddButton"
+                Height="32"
+                Margin="-8,0"
+                Padding="8,0"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                AutomationProperties.Name="{x:Bind Day.AddItemName, Mode=OneWay}"
+                Command="{x:Bind Day.StartAddingCommand, Mode=OneWay}"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource SubtleButtonStyle}"
+                Visibility="{x:Bind vm:Ui.HideIf(Day.IsAdding), Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="12" Glyph="&#xE710;" />
+                    <TextBlock Text="Add item" />
+                </StackPanel>
+            </Button>
+            <TextBox
+                x:Name="AddBox"
+                x:Load="{x:Bind Day.IsAdding, Mode=OneWay}"
+                Margin="-2,2,-2,0"
+                AutomationProperties.Name="{x:Bind Day.AddItemName, Mode=OneWay}"
+                KeyDown="OnAddKeyDown"
+                Loaded="OnAddLoaded"
+                LostFocus="OnAddLostFocus"
+                PlaceholderText="e.g. 9:30 Gym"
+                Text="{x:Bind Day.AddText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+    </Border>
+</UserControl>

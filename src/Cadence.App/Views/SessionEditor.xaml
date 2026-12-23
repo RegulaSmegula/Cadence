@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.SessionEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls">
+
+    <Grid
+        Width="260"
+        ColumnSpacing="12"
+        KeyDown="OnKeyDown"
+        RowSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            Grid.ColumnSpan="2"
+            Style="{StaticResource BodyStrongTextBlockStyle}"
+            Text="{x:Bind ViewModel.Heading, Mode=OneTime}" />
+        <controls:DateField
+            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            AutomationProperties.Name="Day"
+            CanClear="False"
+            Date="{x:Bind ViewModel.Day, Mode=TwoWay}" />
+        <TextBox
+            x:Name="StartBox"
+            Grid.Row="2"
+            GotFocus="OnTimeGotFocus"
+            Header="Start"
+            Text="{x:Bind ViewModel.Start, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox
+            x:Name="EndBox"
+            Grid.Row="2"
+            Grid.Column="1"
+            GotFocus="OnTimeGotFocus"
+            Header="End"
+            Text="{x:Bind ViewModel.End, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock
+            Grid.Row="3"
+            VerticalAlignment="Center"
+            Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+            Text="{x:Bind ViewModel.Hint, Mode=OneWay}" />
+        <Button
+            Grid.Row="3"
+            Grid.Column="1"
+            HorizontalAlignment="Stretch"
+            Command="{x:Bind ViewModel.SaveCommand}"
+            Content="Save"
+            Style="{StaticResource AccentButtonStyle}" />
+    </Grid>
+</UserControl>

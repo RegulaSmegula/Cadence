@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Cadence.Views.ProjectView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.Name="Project">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="160" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Banner. White on the image in both themes, like the card. -->
+        <Grid CornerRadius="7,7,0,0" RequestedTheme="Dark">
+            <Grid x:Name="Picture">
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Offset="0" Color="{x:Bind ViewModel.ColorFrom, Mode=OneWay}" />
+                            <GradientStop Offset="1" Color="{x:Bind ViewModel.ColorTo, Mode=OneWay}" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Image
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Source="{x:Bind ViewModel.Image, Mode=OneWay}"
+                    Stretch="UniformToFill" />
+            </Grid>
+            <Rectangle Fill="{StaticResource ImageScrimBrush}" />
+            <Grid
+                Margin="24,0,24,16"
+                VerticalAlignment="Bottom"
+                ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Grid HorizontalAlignment="Left">
+                        <Border x:Name="TitleShadow" />
+                        <TextBlock
+                            x:Name="Title"
+                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                            AutomationProperties.HeadingLevel="Level1"
+                            Style="{StaticResource TitleTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Name, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap" />
+                    </Grid>
+                    <TextBlock Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Width="220"
+                    VerticalAlignment="Bottom"
+                    Spacing="8">
+                    <Grid>
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            ToolTipService.ToolTip="Time spent / estimate">
+                            <FontIcon
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                Glyph="&#xE823;" />
+                            <TextBlock
+                                AutomationProperties.AutomationId="ProjectTime"
+                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                Text="{x:Bind ViewModel.Time, Mode=OneWay}" />
+                        </StackPanel>
+                        <TextBlock
+                            HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="ProjectDone"
+                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                            Text="{x:Bind ViewModel.DoneText, Mode=OneWay}" />
+                    </Grid>
+                    <ProgressBar
+                        AutomationProperties.Name="Progress"
+                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                        Maximum="1"
+                        Value="{x:Bind ViewModel.Progress, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+            <Button
+                x:Name="MoreButton"
+                Width="40"
+                Height="32"
+                Margin="0,12,60,0"
+                Padding="0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                AutomationProperties.Name="Project options"
+                Click="OnMoreClick"
+                Style="{StaticResource OnImageButtonStyle}"
+                ToolTipService.ToolTip="Project options">
+                <FontIcon FontSize="14" Glyph="&#xE712;" />
+            </Button>
+        </Grid>
+
+        <SelectorBar
+            x:Name="Tabs"
+            Grid.Row="1"
+            Margin="12,8,12,0"
+            SelectionChanged="OnTabChanged">
+            <SelectorBarItem x:Name="BoardItem" Text="Board" />
+            <SelectorBarItem x:Name="BacklogItem" Text="Backlog" />
+            <SelectorBarItem x:Name="EpicsItem" Text="Epics" />
+            <SelectorBarItem x:Name="SprintsItem" Text="Sprints" />
+            <SelectorBarItem x:Name="OverviewItem" Text="Overview" />
+        </SelectorBar>
+
+        <ContentControl
+            x:Name="TabHost"
+            Grid.Row="2"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch"
+            IsTabStop="False" />
+    </Grid>
+</UserControl>

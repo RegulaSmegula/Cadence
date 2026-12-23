@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="Cadence.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cadence.Controls"
+    xmlns:vm="using:Cadence.ViewModels"
+    Title="Cadence">
+
+    <Grid
+        x:Name="Root"
+        KeyboardAcceleratorPlacementMode="Hidden"
+        PreviewKeyDown="OnPreviewKeyDown">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator
+                Key="K"
+                Invoked="OnSearchAccelerator"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="Z"
+                Invoked="OnUndoAccelerator"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="Y"
+                Invoked="OnRedoAccelerator"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="Z"
+                Invoked="OnRedoAccelerator"
+                Modifiers="Control,Shift" />
+        </Grid.KeyboardAccelerators>
+        <!-- Background layers for the modes that have no system backdrop. -->
+        <Border x:Name="SolidLayer" Background="{ThemeResource SoftSolidBackgroundBrush}" Visibility="Collapsed" />
+        <Border x:Name="GradientLayer" Opacity="{ThemeResource GradientLayerOpacity}" Visibility="Collapsed">
+            <Border.Background>
+                <!-- 135°: top-left to bottom-right, over the soft solid layer. -->
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="{x:Bind Appearance.GradientFrom, Mode=OneWay}" />
+                    <GradientStop Offset="1" Color="{x:Bind Appearance.GradientTo, Mode=OneWay}" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TitleBar x:Name="AppTitleBar" Title="Cadence">
+                <TitleBar.IconSource>
+                    <ImageIconSource ImageSource="ms-appx:///Assets/AppIcon.ico" />
+                </TitleBar.IconSource>
+                <!-- Search. Ctrl+K focuses it; arrow keys and Enter, or a click, open a result. -->
+                <AutoSuggestBox
+                    x:Name="SearchBox"
+                    MinWidth="280"
+                    MaxWidth="480"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Search"
+                    PlaceholderText="Search  (Ctrl+K)"
+                    PreviewKeyDown="OnSearchPreviewKeyDown"
+                    QueryIcon="Find"
+                    QuerySubmitted="OnSearchSubmitted"
+                    TextChanged="OnSearchTextChanged"
+                    UpdateTextOnSelect="False">
+                    <AutoSuggestBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SearchRow">
+                            <Grid
+                                Padding="0,6"
+                                AutomationProperties.Name="{x:Bind ToString(), Mode=OneTime}"
+                                ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="52" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                                    Text="{x:Bind Heading, Mode=OneTime}" />
+                                <FontIcon
+                                    Grid.Column="1"
+                                    FontSize="14"
+                                    Foreground="{x:Bind Brush, Mode=OneTime, TargetNullValue={ThemeResource TextFillColorSecondaryBrush}}"
+                                    Glyph="{x:Bind Glyph, Mode=OneTime}" />
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{x:Bind Title, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Style="{StaticResource SecondaryCaptionTextBlockStyle}"
+                                        Text="{x:Bind Detail, Mode=OneTime}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap"
+                                        Visibility="{x:Bind vm:Ui.ShowIfText(Detail), Mode=OneTime}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </AutoSuggestBox.ItemTemplate>
+                </AutoSuggestBox>
+                <TitleBar.RightHeader>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <!-- The running timer: a click opens the task, the square stops it. -->
+                        <Border
+                            Height="32"
+                            VerticalAlignment="Center"
+                            Background="{ThemeResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Visibility="{x:Bind vm:Ui.ShowIf(Timer.IsRunning), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal">
+                                <Button
+                                    Height="30"
+                                    Padding="10,0,8,0"
+                                    AutomationProperties.AutomationId="TimerChip"
+                                    AutomationProperties.Name="{x:Bind Timer.Tip, Mode=OneWay}"
+                                    Click="OnTimerChipClick"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    ToolTipService.ToolTip="{x:Bind Timer.Tip, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Ellipse
+                                            Width="8"
+                                            Height="8"
+                                            Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                                        <TextBlock
+                                            MaxWidth="200"
+                                            Text="{x:Bind Timer.Title, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Timer.Elapsed, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    Width="32"
+                                    Height="30"
+                                    Padding="0"
+                                    AutomationProperties.AutomationId="TimerChipStop"
+                                    AutomationProperties.Name="Stop timer"
+                                    Command="{x:Bind Timer.StopCommand}"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    ToolTipService.ToolTip="Stop timer">
+                                    <FontIcon FontSize="10" Glyph="&#xE73B;" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <Button
+                            Width="40"
+                            Height="32"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            AutomationProperties.Name="Settings"
+                            Click="OnSettingsClick"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Settings">
+                            <FontIcon FontSize="16" Glyph="&#xE713;" />
+                        </Button>
+                    </StackPanel>
+                </TitleBar.RightHeader>
+            </TitleBar>
+
+            <ContentControl
+                x:Name="DashboardHost"
+                Grid.Row="1"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch"
+                IsTabStop="False" />
+
+            <!-- The blurred copy of the dashboard and the scrim tint while an overlay is open (Controls/ElementBlur). -->
+            <!-- Always present; ElementBlur keeps it at opacity 0 while no overlay is open. -->
+            <Grid
+                x:Name="BlurLayer"
+                Grid.Row="1"
+                IsHitTestVisible="False">
+                <Border x:Name="BlurSurface" />
+                <Rectangle Fill="{ThemeResource OverlayScrimBrush}" />
+            </Grid>
+
+            <!-- Overlays (settings, later projects and tasks) over the blurred dashboard. -->
+            <controls:OverlayHost x:Name="Overlays" Grid.Row="1" />
+
+            <!-- Notices (sync, save problems): InfoBars along the bottom. -->
+            <ItemsControl
+                Grid.Row="1"
+                MaxWidth="760"
+                Margin="16"
+                VerticalAlignment="Bottom"
+                IsTabStop="False"
+                ItemsSource="{x:Bind ViewModel.Notices, Mode=OneTime}">
+                <ItemsControl.ItemContainerTransitions>
+                    <TransitionCollection>
+                        <AddDeleteThemeTransition />
+                    </TransitionCollection>
+                </ItemsControl.ItemContainerTransitions>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Notice">
+                        <!-- An InfoBar is see-through; this keeps it readable over the page. -->
+                        <Border Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" CornerRadius="4">
+                            <InfoBar
+                                CloseButtonCommand="{x:Bind CloseCommand, Mode=OneTime}"
+                                IsClosable="{x:Bind IsClosable, Mode=OneTime}"
+                                IsOpen="True"
+                                Message="{x:Bind Message, Mode=OneTime}"
+                                Severity="{x:Bind Severity, Mode=OneTime}"
+                                Title="{x:Bind Title, Mode=OneTime}">
+                                <StackPanel
+                                    Margin="0,0,0,12"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Visibility="{x:Bind PrimaryVisibility, Mode=OneTime}">
+                                    <Button
+                                        Command="{x:Bind PrimaryCommand, Mode=OneTime}"
+                                        Content="{x:Bind PrimaryText, Mode=OneTime}"
+                                        Style="{StaticResource AccentButtonStyle}" />
+                                    <Button
+                                        Command="{x:Bind SecondaryCommand, Mode=OneTime}"
+                                        Content="{x:Bind SecondaryText, Mode=OneTime}"
+                                        Visibility="{x:Bind SecondaryVisibility, Mode=OneTime}" />
+                                </StackPanel>
+                            </InfoBar>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </Grid>
+</Window>
