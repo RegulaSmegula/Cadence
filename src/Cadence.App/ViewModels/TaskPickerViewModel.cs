@@ -84,6 +84,16 @@ public sealed partial class TaskPickerViewModel : ObservableObject, IDisposable
         _data.MarkChanged();
     }
 
+    /// <summary>Enter in the search box: a task with exactly that title goes on this day (and stays if it's there already). False: there is none.</summary>
+    internal bool PlanTyped()
+    {
+        if (Planner.PickableNamed(_data.Data, Search) is not { } task) return false;
+        if (task.ScheduledDate == Day) return true;
+        Planner.Schedule(_data.Data, task, Day, null, DateTimeOffset.UtcNow);
+        _data.MarkChanged();
+        return true;
+    }
+
     private void Refresh()
     {
         var projects = Planner.Pickable(_data.Data);

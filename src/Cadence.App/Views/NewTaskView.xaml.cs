@@ -17,7 +17,8 @@ public sealed partial class NewTaskView : UserControl
 
     private void OnTitleKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter || !ViewModel.SaveCommand.CanExecute(null)) return;
+        // WasKeyDown: still held from the Enter in the task picker that opened this form.
+        if (e.Key != VirtualKey.Enter || e.KeyStatus.WasKeyDown || !ViewModel.SaveCommand.CanExecute(null)) return;
         e.Handled = true;
         ViewModel.SaveCommand.Execute(null);
     }

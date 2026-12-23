@@ -97,6 +97,11 @@ public class PlannerTests
         Assert.Equal(project, picked);
         Assert.Equal(["Thesis: write", "-: loose"], epics.Select(e => $"{e.Epic?.Name ?? "-"}: {string.Join(",", e.Tasks.Select(t => t.Title))}"));
 
+        Assert.Equal("write", Planner.PickableNamed(data, " Write ")?.Title);
+        Assert.Null(Planner.PickableNamed(data, "writ"));
+        Assert.Null(Planner.PickableNamed(data, "done"));
+        Assert.Null(Planner.PickableNamed(data, "backlog"));
+
         project.Status = ProjectStatus.Done;
         Assert.Empty(Planner.Pickable(data));
     }

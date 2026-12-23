@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Cadence.ViewModels;
+using Windows.System;
 
 namespace Cadence.Views;
 
@@ -32,7 +34,27 @@ public sealed partial class TaskPicker : UserControl
 
     private void OnRowClick(object sender, ItemClickEventArgs e) => ViewModel.Toggle((PickerRowViewModel)e.ClickedItem);
 
-    private void OnNewTask(object sender, RoutedEventArgs e)
+    /// <summary>Enter makes a new task of what was typed, unless there is one with that title; Down goes to the tasks found, where Enter plans one.</summary>
+    private void OnSearchKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Down)
+        {
+            if (ViewModel.Rows.FirstOrDefault(r => r.Kind == PickerRowKind.Task) is not { } first) return;
+            (RowsList.ContainerFromItem(first) as Control)?.Focus(FocusState.Keyboard);
+        }
+        else if (e.Key == VirtualKey.Enter)
+        {
+            if (e.KeyStatus.WasKeyDown || string.IsNullOrWhiteSpace(ViewModel.Search)) return;
+            if (ViewModel.PlanTyped()) ((TextBox)sender).SelectAll(); // ready for the next one
+            else NewTask();
+        }
+        else return;
+        e.Handled = true;
+    }
+
+    private void OnNewTask(object sender, RoutedEventArgs e) => NewTask();
+
+    private void NewTask()
     {
         _flyout.Hide();
         App.Window.NewTask(ViewModel.Day, ViewModel.Search.Trim());

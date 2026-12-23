@@ -63,6 +63,10 @@ public static class Planner
         return result;
     }
 
+    /// <summary>The task the "+" offers that has exactly this title (case doesn't matter).</summary>
+    public static TaskItem? PickableNamed(DataPayload data, string title) =>
+        Pickable(data).SelectMany(p => p.Epics).SelectMany(e => e.Tasks).FirstOrDefault(t => t.Title.Trim().Equals(title.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
     // ---------------------------------------------------------------- epic due dates
 
     /// <summary>All of its tasks are done (and it has some).</summary>

@@ -109,8 +109,9 @@
         <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.Heading, Mode=OneTime}" />
         <TextBox
             Grid.Row="1"
-            AutomationProperties.Name="Search tasks"
-            PlaceholderText="Search tasks, epics and projects"
+            AutomationProperties.Name="Search tasks, or type a new one"
+            KeyDown="OnSearchKeyDown"
+            PlaceholderText="Search, or type a new task"
             Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <TextBlock
             Grid.Row="2"
@@ -119,6 +120,7 @@
             Text="{x:Bind ViewModel.Hint, Mode=OneWay}"
             Visibility="{x:Bind vm:Ui.ShowIfText(ViewModel.Hint), Mode=OneWay}" />
         <ListView
+            x:Name="RowsList"
             Grid.Row="2"
             MaxHeight="360"
             Margin="-8,-4,-8,0"
