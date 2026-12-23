@@ -165,7 +165,7 @@ public sealed partial class UpdateViewModel(DataService data, MainViewModel main
         {
             Log.Error("update: couldn't start the installer", e);
             // .NET's own text has the full paths in it; this is what Windows says.
-            reason = e is Win32Exception windows ? $"Windows couldn't start the installer: {new Win32Exception(windows.NativeErrorCode).Message.TrimEnd('.')}." : e.Message;
+            reason = e is Win32Exception windows ? $"Windows couldn't start the installer: {new Win32Exception(windows.NativeErrorCode).Message.Replace("%1", "the file").TrimEnd('.')}." : e.Message;
         }
         try { Remember(null); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error("update: machine.json", e); }
