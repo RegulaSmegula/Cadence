@@ -22,14 +22,16 @@ public static class SprintList
     public static Sprint? NextPlanned(DataPayload data, Guid projectId) =>
         Sprints(data, projectId).Find(s => s.State == SprintState.Planned);
 
-    /// <summary>A planned sprint to fill in (not added yet): the next free "Sprint N", two weeks, after the sprints that aren't finished.</summary>
+    /// <summary>A planned sprint to fill in (not added yet): the next free "Sprint N", after the sprints that aren't finished.
+    /// As long as the project's other sprints if those all have the same length, otherwise two weeks.</summary>
     public static Sprint Draft(DataPayload data, Guid projectId, DateOnly today)
     {
         var sprints = Sprints(data, projectId);
         var number = sprints.Count + 1;
         while (sprints.Exists(s => s.Name.Equals($"Sprint {number}", StringComparison.OrdinalIgnoreCase))) number++;
         var start = sprints.Where(s => s.State != SprintState.Completed).Select(s => s.End.AddDays(1)).Append(today).Max();
-        return new Sprint { ProjectId = projectId, Name = $"Sprint {number}", Start = start, End = start.AddDays(13) };
+        var lengths = sprints.Select(s => s.End.DayNumber - s.Start.DayNumber).Distinct().ToList();
+        return new Sprint { ProjectId = projectId, Name = $"Sprint {number}", Start = start, End = start.AddDays(lengths is [>= 0 and var same] ? same : 13) };
     }
 
     /// <summary>The open tasks of an epic that adding it to a sprint brings along: not those that are planned in a sprint already.</summary>

@@ -43,6 +43,24 @@ public class SprintListTests
     }
 
     [Fact]
+    public void Draft_takes_the_length_that_all_sprints_share()
+    {
+        var (data, project, sprint) = Sample();
+        sprint.End = sprint.Start.AddDays(6); // one week
+        SprintList.Complete(data, sprint, null, Now);
+        data.Sprints.Add(new Sprint { ProjectId = project.Id, Name = "Sprint 2", Start = Today.AddDays(7), End = Today.AddDays(13) });
+        data.Sprints.Add(new Sprint { ProjectId = Guid.NewGuid(), Name = "Another project's", Start = Today, End = Today.AddDays(20) });
+
+        var next = SprintList.Draft(data, project.Id, Today);
+        Assert.Equal((Today.AddDays(14), Today.AddDays(20)), (next.Start, next.End));
+
+        next.End = next.End.AddDays(1); // now they differ
+        data.Sprints.Add(next);
+        var last = SprintList.Draft(data, project.Id, Today);
+        Assert.Equal((Today.AddDays(22), Today.AddDays(35)), (last.Start, last.End));
+    }
+
+    [Fact]
     public void Sprints_are_listed_active_planned_completed()
     {
         var (data, project, active) = Sample();
